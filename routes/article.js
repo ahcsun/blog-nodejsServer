@@ -20,27 +20,6 @@ const {
 } = require('@lib/helper');
 const res = new Resolve();
 
-const hljs = require('highlight.js');
-const md = require('markdown-it')({
-  highlight: function (str, lang) {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return '<pre class="hljs"><code>' +
-          // Deprecated as of 10.7.0. highlight(lang, code, ...args) has been deprecated.
-          // Deprecated as of 10.7.0. Please use highlight(code, options) instead.
-          // https://github.com/highlightjs/highlight.js/issues/2277
-          // hljs.highlight(lang, str, true).value + '</code></pre>';
-          hljs.highlight(str, {
-            language: lang,
-            ignoreIllegals: true
-          }).value + '</code></pre>';
-      } catch (__) {}
-    }
-
-    return '<pre class="hljs"><code>' + md.utils.escapeHtml(str) + '</code></pre>';
-  }
-});
-
 const AUTH_ADMIN = 16;
 
 const router = new Router({
@@ -142,11 +121,6 @@ router.get('/article/:id', async (ctx) => {
     if (!commentError) {
       data.article_comment = commentData
     }
-
-    if (ctx.query.is_markdown) {
-      data.content = md.render(data.content)
-    }
-
 
     // 更新文章浏览
     await ArticleDao.updateBrowse(id, ++data.browse);
