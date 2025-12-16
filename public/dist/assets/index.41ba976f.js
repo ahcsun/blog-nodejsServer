@@ -1,0 +1,1 @@
+import{c as a,D as n,o as t}from"./index.db2a8ebe.js";const c={__name:"index",props:{name:{type:String,required:!1,default:"font-awesome"}},setup(e){return(s,o)=>(t(),a("i",{class:n(["fa",`fa-${e.name}`]),"aria-hidden":"true"},null,2))}};export{c as default};

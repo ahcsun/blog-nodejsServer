@@ -1,36 +1,24 @@
-const { HttpException } = require('@core/http-exception')
+const { HttpException } = require('@core/http/http-exception');
 
-const catchError = async (ctx, next) => {
-  try {
-    await next()
+const catchError = async (err, req, res, next) => {
+  if (err instanceof HttpException) {
+    res.status(err.status).send({
+      code: err.code,
+      msg: err.message,
+      request: `${req.method} ${req.path}`
+    });
 
-  } catch (error) {
-    // 开发环境
-    const isHttpException = error instanceof HttpException;
-    const isDev = global.config.environment === 'dev';
-      // console.log('error1', error)
-    if (isDev && !isHttpException) {
-      throw error
+  } else {
+    if (req.app.get('env') === 'dev') {
+      throw err;
     }
+    res.status(500).send({
+      code: 9999,
+      msg: '未知错误',
+      request: `${req.method} ${req.path}`
+    });
+  };
 
-    // 生产环境
-    if (isHttpException) {
-      ctx.body = {
-        msg: error.msg,
-        error_code: error.errorCode,
-        request: `${ctx.method} ${ctx.path}`
-      }
-      ctx.response.status = error.code
-
-    } else {
-      ctx.body = {
-        msg: "未知错误！",
-        error_code: 9999,
-        request: `${ctx.method} ${ctx.path}`
-      }
-      ctx.response.status = 500
-    }
-  }
-}
+};
 
 module.exports = catchError

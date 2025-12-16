@@ -1,0 +1,1 @@
+import{a1 as e}from"./index.db2a8ebe.js";const a={_getData(t){return e({url:"/category/getData",method:"get",params:t})},_create(t){return e({url:"/category/create",method:"post",data:t})},_update(t){return e({url:"/category/update",method:"put",data:t})}},o={_getData(t){return e({url:"/article/getData",method:"get",params:t})}};export{o as a,a as c};

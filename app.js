@@ -1,49 +1,46 @@
-const Koa = require('koa')
-const parser = require('koa-bodyparser')
-const cors = require('@koa/cors');
-const ratelimit = require('koa-ratelimit');
-const InitManager = require('./core/init')
+const rateLimit = require("@lib/express-rate-limit");
+const express = require("express");
 
-require('module-alias/register')
+const { prefix } = require("@config/index.js").api;
+const { chalkSUCCESS } = require("@lib/chalkTip.js");
+const initManager = require("@core/init");
+const app = express();
 
+app.use(express.json());
 
-const catchError = require('./middlewares/exception')
-
-const app = new Koa()
-
-app.use(cors())
-app.use(catchError)
-app.use(parser())
+app.use(express.urlencoded({ extended: true }));
 
 // 接口调用频率限制（Rate-Limiting）
-// Rate limiter middleware for koa.
+// Rate limiter middleware for express.
 // https://github.com/koajs/ratelimit
-const db = new Map();
-app.use(ratelimit({
-  driver: 'memory',
-  db: db,
-  duration: 60000,
-  errorMessage: 'Sometimes You Just Have to Slow Down.',
-  id: (ctx) => ctx.ip,
-  headers: {
-    remaining: 'Rate-Limit-Remaining',
-    reset: 'Rate-Limit-Reset',
-    total: 'Rate-Limit-Total'
+// 创建限制规则
+app.use(rateLimit({
+  windowMs: 1 * 60 * 1000, // 1分钟
+  max: 20, // 限制每个IP在1分钟内最多20次请求
+  message: 'Sometimes You Just Have to Slow Down.',
+  standardHeaders: true, // 返回速率限制信息在 `RateLimit-*` headers中
+  legacyHeaders: false, // 禁用 `X-RateLimit-*` headers
+  skip: (req) => {
+    // 只对API路径生效
+    return !req.path.startsWith(prefix);
   },
-  max: 100,
-  disableHeader: false,
-  whitelist: (ctx) => {
-    // some logic that returns a boolean
-  },
-  blacklist: (ctx) => {
-    // some logic that returns a boolean
+  handler: (req, res, next) => {
+    // 这里可以添加之前onLimitReached的逻辑
+    console.log(`用户 ${req.ip} 已达到速率限制，重试时间${Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000)}（秒）`);
+    // 原有的handler逻辑
+    res.status(429).json({
+      error: `Request from ${req.ip} exceeded rate limit`,
+      retryAfter: `重试时间${Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000)}（秒）`, // 返回重试时间（秒）
+    });
   }
 }));
 
-InitManager.initCore(app)
+//初始化程序配置
+initManager.initCore(app);
 
-app.listen(5000, () => {
-  console.log('Koa is listening in http://localhost:5000')
-})
+app.listen(process.env.NODE_APP_PORT, () => {
+  // process nextTick
+  chalkSUCCESS(`express is listening in http://localhost:${process.env.NODE_APP_PORT}`);
+});
 
-module.exports = app
+module.exports = app;

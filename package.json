@@ -1,35 +1,15 @@
 {
-  "name": "nodejs-koa2-blog",
+  "name": "nodejs-express-blog",
   "version": "1.0.0",
-  "description": "基于 Node.js Koa2 实战开发的一套完整的博客项目网站，使用 Koa2 二次开发一套适合多端的 RESTful API，同时配套完整的后台管理系统，且前端展示既有基于 ejs 服务端渲染，也有基于 Vue.js 前后端分离的 2 套前端网站。",
-  "main": "index.js",
+  "description": "基于 Node.js express 实战开发的一套完整的博客项目网站",
   "scripts": {
-    "start": "nodemon app.js",
-    "test": "jest _tests  --forceExit --runInBand --colors"
+    "dev": "cross-env NODE_ENV=dev NODE_APP_NAME=NodejsServer NODE_APP_PORT=5000 nodemon setup.js",
+    "start": "cross-env NODE_ENV=prod NODE_APP_PORT=5000 node setup.js"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/liangfengbo/nodejs-koa2-blog.git"
-  },
-  "keywords": [
-    "nodejs",
-    "koa2",
-    "sequelize",
-    "mysql",
-    "ejs",
-    "vuejs",
-    "JavaScript",
-    "博客网站",
-    "Node.js实战",
-    "ejs 服务端渲染"
-  ],
   "author": "huangchang",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/lfb/nodejs-koa2-blog/issues"
-  },
   "_moduleAliases": {
-    "@": ".",
+    "@config": "config",
     "@core": "core",
     "@middlewares": "middlewares",
     "@lib": "lib",
@@ -37,32 +17,20 @@
     "@service": "service",
     "@validators": "validators"
   },
-  "homepage": "https://github.com/lfb/nodejs-koa2-blog#readme",
+  "homepage": "./public/dist/index.html",
   "dependencies": {
-    "@koa/cors": "^3.0.0",
     "basic-auth": "^2.0.1",
     "bcryptjs": "^2.4.3",
-    "hashids": "^2.1.0",
-    "highlight.js": "^11.1.0",
-    "jest": "^24.9.0",
-    "jsonwebtoken": "^8.4.0",
-    "koa": "^2.7.0",
-    "koa-bodyparser": "^4.2.1",
-    "koa-ratelimit": "^5.0.1",
-    "koa-router": "^7.4.0",
-    "module-alias": "^2.2.2",
-    "moment": "^2.24.0",
-    "mysql2": "^2.2.5",
-    "nodemon": "^2.0.12",
-    "npm-check": "^5.9.0",
-    "qiniu": "^7.4.0",
-    "require-directory": "^2.1.1",
-    "sequelize": "^6.6.5",
-    "supertest": "^4.0.2",
-    "validator": "^10.11.0",
-    "xss": "^1.0.6"
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "module-alias": "^2.2.3",
+    "multer": "^2.0.2",
+    "mysql2": "^3.14.5",
+    "qiniu": "^7.0.1",
+    "sequelize": "^6.37.7",
+    "validator": "^10.11.0"
   },
-  "directories": {
-    "test": "_tests"
+  "devDependencies": {
+    "cross-env": "^10.0.0"
   }
 }
