@@ -160,8 +160,17 @@ class UserDao {
       where: filter,
       limit: page_size,
       offset: (page - 1) * page_size,
-      order: [["created_at", "DESC"]],
+      order: [["id", "DESC"]],
       attributes: { exclude: ["password"] },
+      include: [
+        {
+          model: Role,
+          as: "roles",
+          attributes: ["id", "code", "name"],
+          through: { attributes: [] },
+        },
+      ],
+      distinct: true,
     });
 
     return {
@@ -183,7 +192,7 @@ class UserDao {
 class UserService {
   // 用户注册：邮箱查重 + 创建 + 绑定默认角色 + 签 token
   static async register(req) {
-    const { email, password, username } = req.v.get("body");
+    const { email, password, username, status } = req.v.get("body");
 
     // 业务校验：邮箱是否已注册
     if (await UserDao.isExist([email], "email")) {
@@ -191,7 +200,7 @@ class UserService {
     }
 
     // 创建用户
-    const user = await UserDao.create({ email, password, username });
+    const user = await UserDao.create({ email, password, username, status });
 
     // 绑定默认角色
     const defaultRole = await UserDao.findDefaultRole();

@@ -10,6 +10,7 @@ class RegisterValidator extends LinValidator {
     );
     this.confirmPassword = this.password;
     this.username = new Rule("isLength", "昵称长度必须在2~16之间", { min: 2, max: 16 });
+    this.status = new Rule("isInt", "状态只能是0或1", { min: 0, max: 1, optional: true });
   }
 
   validatePassword(req) {

@@ -60,6 +60,11 @@ router.put("/user/:id", auth.hasPermission("user:update"), validate(UserUpdateVa
   res.success(await UserService.update(req));
 });
 
+// 创建用户（需 user:create）
+router.post("/user/create", auth.hasPermission("user:create"), validate(RegisterValidator), async (req, res) => {
+  res.success(await UserService.register(req));
+});
+
 // 删除用户（需 user:delete）
 router.delete("/user/del", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await UserService.destroy(req));
