@@ -158,7 +158,7 @@ class UserDao {
 
     const user = await User.findAndCountAll({
       where: filter,
-      limit: 10,
+      limit: page_size,
       offset: (page - 1) * page_size,
       order: [["created_at", "DESC"]],
       attributes: { exclude: ["password"] },
@@ -167,11 +167,11 @@ class UserDao {
     return {
       data: user.rows,
       meta: {
-        current_page: parseInt(page),
-        per_page: 10,
+        current_page: page,
+        per_page: page_size,
         count: user.count,
         total: user.count,
-        total_pages: Math.ceil(user.count / 10),
+        total_pages: Math.ceil(user.count / page_size),
       },
     };
   }
@@ -263,9 +263,9 @@ class UserService {
     return await UserService.detail(req);
   }
 
-  // 删除用户（软删除）
+  // 删除用户（软删除）—— 兼容 path.id 和 body.id
   static async destroy(req) {
-    const id = req.v.get("path.id");
+    const id = req.v.get("path.id") || req.v.get("body.id");
     await UserDao.destroy(id);
     return { id };
   }
