@@ -5,99 +5,62 @@
  */
 const router = require("express").Router();
 
-const { RegisterValidator, UserLoginValidator } = require("@validators/user");
-
-const { UserDao } = require("@service/user");
-const { LoginManager } = require("@service/login");
-
+const {
+  RegisterValidator,
+  UserLoginValidator,
+  UserListValidator,
+  UserUpdateValidator,
+  PositiveIdParamsValidator,
+} = require("@validators/user");
+const validate = require("@middlewares/validate");
+const { UserService } = require("@service/user");
 const { Auth } = require("@middlewares/auth");
-const { FormatResult } = require("@lib/helper");
 
 const auth = new Auth();
-const fmobj = new FormatResult();
 
-// 用户注册
-router.post("/register", async (req, res) => {
-  // 通过验证器校验参数是否通过
-  const { data: { body: { email, password2, username } }, checkUserByEmail } = await new RegisterValidator().validate(req);
-  await checkUserByEmail(email);
-
-  // 创建用户
-  const data = await UserDao.create({
-    email,
-    password: password2,
-    username,
-  });
-  // 返回结果
-  res.status(200).send(fmobj.json(data));
+// 注册
+router.post("/register", validate(RegisterValidator), async (req, res) => {
+  res.success(await UserService.register(req));
 });
 
-// 用户登录
-router.post("/login", async (req, res) => {
-  const { data: { body: { email, password }} } = await new UserLoginValidator().validate(req);
-  // 查询
-  const token = await LoginManager.userLogin({ email, password,});
-  // 返回结果
-  res.status(200).send(fmobj.json({ token }));
+// 登录
+router.post("/login", validate(UserLoginValidator), async (req, res) => {
+  res.success(await UserService.login(req));
 });
 
-// 获取用户信息
-router.get("/userInfo", auth.m(auth.ADMIN), async (req, res) => {
-  // 查询用户信息
-  const data = await UserDao.detail(req.auth.uid);
-  // 返回结果
-  res.status(200).send(fmobj.json(data));
+// 注销（前端删 token 即可，后端只确认）
+router.post("/logout", auth.m(), async (req, res) => {
+  res.success(await UserService.logout(req));
 });
 
+// 当前用户信息
+router.get("/userInfo", auth.m(), async (req, res) => {
+  res.success(await UserService.userInfo(req));
+});
 
-// // 获取用户列表
-// // 需要管理员及以上才能操作
-// router.get('/list', new Auth(AUTH_ADMIN).m(), async (ctx) => {
-//     // 查询用户信息
-//     let [err, data] = await UserDao.list(ctx.query);
-//     if (!err) {
-//         ctx.response.status = 200;
-//         ctx.body = res.json(data)
-//     } else {
-//         ctx.body = res.fail(err)
-//     }
-// })
+// 用户列表（需 user:read）
+router.get("/list", auth.hasPermission("user:read"), validate(UserListValidator), async (req, res) => {
+  res.success(await UserService.list(req));
+});
 
+// 用户详情（需 user:read）
+router.get("/:id", auth.hasPermission("user:read"), validate(PositiveIdParamsValidator), async (req, res) => {
+  res.success(await UserService.detail(req));
+});
 
-// // 需要管理员及以上才能操作
-// router.delete('/delete/:id', new Auth(AUTH_ADMIN).m(), async (ctx) => {
-//     // 通过验证器校验参数是否通过
-//     const v = await new PositiveIdParamsValidator().validate(ctx);
+// 更新用户（需 user:update）
+router.put("/:id", auth.hasPermission("user:update"), validate(UserUpdateValidator), async (req, res) => {
+  res.success(await UserService.update(req));
+});
 
-//     // 获取用户ID参数
-//     const id = v.get('path.id');
-//     // 删除用户
-//     const [err, data] = await UserDao.destroy(id);
-//     if (!err) {
-//         ctx.response.status = 200;
-//         ctx.body = res.success('删除用户成功');
-//     } else {
-//         ctx.body = res.fail(err);
-//     }
-// })
+// 删除用户（需 user:delete）
+router.delete("/:id", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
+  res.success(await UserService.destroy(req));
+});
 
-// // 获取更新用户信息
-// // 需要管理员及以上才能操作
-// router.put('/update/:id', new Auth(AUTH_ADMIN).m(), async (ctx) => {
-//     // 通过验证器校验参数是否通过
-//     const v = await new PositiveIdParamsValidator().validate(ctx);
-
-//     // 获取用户ID参数
-//     const id = v.get('path.id');
-//     // 删除用户
-//     const [err, data] = await UserDao.update(id, v);
-//     if (!err) {
-//         ctx.response.status = 200;
-//         ctx.body = res.success('更新用户成功');
-//     } else {
-//         ctx.body = res.fail(err);
-//     }
-// })
-
+// 分配角色（需 access:assign）
+router.put("/:id/roles", auth.hasPermission("access:assign"), validate(PositiveIdParamsValidator), async (req, res) => {
+  res.success(await UserService.assignRoles(req));
+});
 
 module.exports = router;

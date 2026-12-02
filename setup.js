@@ -15,6 +15,9 @@ module.exports = (async ({ dbName, host }) => {
   const app = await new Promise(resolve => process.nextTick(()=>resolve(require("./app.js")))); 
   //初始化数据库建立表的依赖关系
   sqManager.initDb('load');
+  // 初始化种子数据（角色、权限、角色权限关联）
+  const { initSeedData } = require("@core/init-data");
+  await initSeedData();
   // 打印工程信息
   chalkINFO(`监听端口: ${NODE_APP_PORT}`);
   chalkINFO(`项目名称: ${NODE_APP_NAME}`);

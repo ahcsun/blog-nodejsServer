@@ -1,10 +1,13 @@
-const rateLimit = require("@lib/express-rate-limit");
+const path = require("path");
 const express = require("express");
 
+const app = express();
+const initManager = require("@core/init");
+const rateLimit = require("@lib/express-rate-limit");
 const { prefix } = require("@config/index.js").api;
 const { chalkSUCCESS } = require("@lib/chalkTip.js");
-const initManager = require("@core/init");
-const app = express();
+
+app.set('trust proxy', 1);
 
 app.use(express.json());
 
@@ -34,6 +37,9 @@ app.use(rateLimit({
     });
   }
 }));
+
+// 映射public目录中的静态资源
+app.use(express.static(path.resolve(__dirname, "./public/dist")));
 
 //初始化程序配置
 initManager.initCore(app);

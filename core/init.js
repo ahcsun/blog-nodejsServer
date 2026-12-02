@@ -1,5 +1,6 @@
 const express = require('express');
 const requireDirectory = require('./util/drectory');
+const resHander = require("@middlewares/response");
 const catchError = require('@middlewares/exception');
 
 class InitManager {
@@ -9,13 +10,16 @@ class InitManager {
     this.app = app;
     // 加载配置
     InitManager.loadConfig();
-     // 加载http错误处理
+    // 加载http错误处理
     InitManager.loadHttpException();
+    // 使用统一成功响应中间件（必须在路由之前，否则 handler 里 res.success 是 undefined）
+    app.use(resHander);
     // 加载路由
     this.initLoadRouters();
-    //使用错误捕获中间件 需要等待路由注册完成
+    // 使用错误捕获中间件（必须在路由之后、且保持 4 个参数）
     app.use(catchError);
   };
+
   // 加载全部路由
   initLoadRouters() {
     // 绝对路径
@@ -28,8 +32,8 @@ class InitManager {
     // 判断 requireDirectory 加载的模块是否为路由
     function whenLoadModule(route) {
       if (route instanceof express.Router) {
-        this.app.use(global.config.api.prefix,route);
-      } 
+        this.app.use(global.config.api.prefix, route);
+      }
     }
   }
 
@@ -43,7 +47,7 @@ class InitManager {
     const errors = require('./http/http-exception');
     global.errs = errors;
   }
-  
+
 }
 
 module.exports = new InitManager();

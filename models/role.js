@@ -1,8 +1,8 @@
 const { sqManager } = require("@core/mysql");
 const { Model, DataTypes } = require("sequelize");
 
-// 定义文章模型
-class Role extends Model {};
+// 定义角色模型
+class Role extends Model {}
 
 // 初始角色模型
 Role.init(
@@ -34,10 +34,15 @@ Role.init(
       defaultValue: false,
       comment: "是否为默认角色，新用户自动分配",
     },
+    isCategory: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      comment: "是否为分类节点，分类不可分配权限、不可编辑删除",
+    },
     p_id: {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: true,
-      comment: '父角色ID，用于实现多级分类结构，为空表示顶级分类'
+      comment: "父角色ID，用于实现多级分类结构，为空表示顶级分类",
     },
   },
   {
@@ -47,7 +52,7 @@ Role.init(
     indexes: [
       {
         unique: true,
-        fields: ["code"], // 角色名唯一索引
+        fields: ["code"],
       },
       {
         name: "idx_p_id",

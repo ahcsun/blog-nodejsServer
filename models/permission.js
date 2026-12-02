@@ -20,9 +20,9 @@ Permission.init(
     },
     code: {
       type: DataTypes.STRING(100),
-      allowNull: false,
+      allowNull: true,
       unique: true,
-      comment: "权限代码，用于程序识别，格式: 资源:操作（user.create）",
+      comment: "权限代码，用于程序识别，格式: 资源:操作（user:create）。分类节点为 null",
     },
     description: {
       type: DataTypes.TEXT,
@@ -32,10 +32,15 @@ Permission.init(
       type: DataTypes.STRING(50),
       comment: "权限所属模块，如:user, article, system",
     },
-    isDefault: {
+    isCategory: {
       type: DataTypes.BOOLEAN,
       defaultValue: false,
-      comment: "是否为默认角色，新用户自动分配",
+      comment: "是否为分类节点（分组用，不参与权限判定）",
+    },
+    p_id: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+      comment: "父权限ID，用于实现多级分类结构，为空表示顶级",
     },
   },
   {
@@ -45,10 +50,15 @@ Permission.init(
     indexes: [
       {
         unique: true,
-        fields: ["code"], // 权限名唯一索引
+        fields: ["code"],
       },
       {
-        fields: ["module"], // 模块索引
+        fields: ["module"],
+      },
+      {
+        name: "idx_permission_p_id",
+        fields: ["p_id"],
+        comment: "加速按父权限ID查询子权限",
       },
     ],
   }
