@@ -10,56 +10,63 @@ const {
   UserLoginValidator,
   UserListValidator,
   UserUpdateValidator,
+  UpdatePasswordValidator,
   PositiveIdParamsValidator,
 } = require("@validators/user");
 const validate = require("@middlewares/validate");
 const { UserService } = require("@service/user");
+
 const { Auth } = require("@middlewares/auth");
 
 const auth = new Auth();
 
-// 注册
-router.post("/register", validate(RegisterValidator), async (req, res) => {
+// 用户注册
+router.post("/user/register", validate(RegisterValidator), async (req, res) => {
   res.success(await UserService.register(req));
 });
 
-// 登录
-router.post("/login", validate(UserLoginValidator), async (req, res) => {
+// 用户登录
+router.post("/user/login", validate(UserLoginValidator), async (req, res) => {
   res.success(await UserService.login(req));
 });
 
-// 注销（前端删 token 即可，后端只确认）
-router.post("/logout", auth.m(), async (req, res) => {
+// 注销
+router.post("/user/logout", auth.m(), async (req, res) => {
   res.success(await UserService.logout(req));
 });
 
-// 当前用户信息
-router.get("/userInfo", auth.m(), async (req, res) => {
+// 获取用户信息
+router.get("/user/userInfo", auth.m(), async (req, res) => {
   res.success(await UserService.userInfo(req));
 });
 
+// 修改密码（放在 /user/:id 之前，避免 password 被当成 id 解析）
+router.put("/user/password", auth.m(), validate(UpdatePasswordValidator), async (req, res) => {
+  res.success(await UserService.updatePassword(req));
+});
+
 // 用户列表（需 user:read）
-router.get("/list", auth.hasPermission("user:read"), validate(UserListValidator), async (req, res) => {
+router.get("/user/list", auth.hasPermission("user:read"), validate(UserListValidator), async (req, res) => {
   res.success(await UserService.list(req));
 });
 
 // 用户详情（需 user:read）
-router.get("/:id", auth.hasPermission("user:read"), validate(PositiveIdParamsValidator), async (req, res) => {
+router.get("/user/:id", auth.hasPermission("user:read"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await UserService.detail(req));
 });
 
 // 更新用户（需 user:update）
-router.put("/:id", auth.hasPermission("user:update"), validate(UserUpdateValidator), async (req, res) => {
+router.put("/user/:id", auth.hasPermission("user:update"), validate(UserUpdateValidator), async (req, res) => {
   res.success(await UserService.update(req));
 });
 
 // 删除用户（需 user:delete）
-router.delete("/:id", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
+router.delete("/user/:id", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await UserService.destroy(req));
 });
 
 // 分配角色（需 access:assign）
-router.put("/:id/roles", auth.hasPermission("access:assign"), validate(PositiveIdParamsValidator), async (req, res) => {
+router.put("/user/:id/roles", auth.hasPermission("access:assign"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await UserService.assignRoles(req));
 });
 

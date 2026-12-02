@@ -1,85 +1,59 @@
 const { Rule, LinValidator } = require("@core/validator/lin-validator");
-const { limitSpecialCharacters } = require("@lib/validate");
 
-const { CategoryDao } = require("@service/blog/category");
-const { ArticleDao } = require("@service/blog/article");
+class ArticleValidator extends LinValidator {
+  constructor() {
+    super();
+    this.title = new Rule("isLength", "文章标题长度1~255", { min: 1, max: 255 });
+    this.description = new Rule("isLength", "文章简介长度1~500", { min: 1, max: 500 });
+    this.seo_keyword = new Rule("isLength", "SEO关键字长度1~500", { min: 1, max: 500 });
+    this.img_url = new Rule("isOptional", "", { optional: true });
+    this.content = new Rule("isNotEmpty", "文章内容不能为空");
+    this.tocList = new Rule("isOptional", "", { optional: true });
+    this.sort_order = new Rule("isInt", "排序需要正整数", { min: 1, optional: true, defaultValue: 1 });
+    this.status = new Rule("isIn", "状态只能是 published/draft/pending", [["published", "draft", "pending"]], { optional: true });
+    this.comment_switch = new Rule("isInt", "评论开关只能是0或1", { min: 0, max: 1, optional: true });
+    this.category_id = new Rule("isInt", "分类ID需要正整数", { min: 1 });
+  }
+}
 
-const articleDao = new ArticleDao();
-const categoryDao = new CategoryDao();
+class ArticleUpdateValidator extends LinValidator {
+  constructor() {
+    super();
+    this.id = new Rule("isInt", "文章ID需要正整数", { min: 1 });
+    this.title = new Rule("isLength", "文章标题长度1~255", { min: 1, max: 255, optional: true });
+    this.description = new Rule("isLength", "文章简介长度1~500", { min: 1, max: 500, optional: true });
+    this.seo_keyword = new Rule("isLength", "SEO关键字长度1~500", { min: 1, max: 500, optional: true });
+    this.img_url = new Rule("isOptional", "", { optional: true });
+    this.content = new Rule("isOptional", "", { optional: true });
+    this.tocList = new Rule("isOptional", "", { optional: true });
+    this.sort_order = new Rule("isInt", "排序需要正整数", { min: 1, optional: true });
+    this.status = new Rule("isIn", "状态只能是 published/draft/pending", [["published", "draft", "pending"]], { optional: true });
+    this.comment_switch = new Rule("isInt", "评论开关只能是0或1", { min: 0, max: 1, optional: true });
+    this.category_id = new Rule("isInt", "分类ID需要正整数", { min: 1, optional: true });
+  }
+}
 
 class PositiveIdParamsValidator extends LinValidator {
   constructor() {
     super();
-    this.id = [
-      new Rule('isOptional'),
-      new Rule("isInt", "文章ID需要正整数", { min: 1 })
-    ];
-  }
- 
-  async checkArticleById() {
-    // 检查是否存在文章
-    if (!await articleDao.isExist(this.data.body.id, "id")) {
-       throw new global.errs.Existing("没有找到相关文章");
-    }
+    this.id = new Rule("isInt", "文章ID需要正整数", { min: 1 });
   }
 }
 
-class ArticleValidator extends PositiveIdParamsValidator {
+class ArticleListValidator extends LinValidator {
   constructor() {
     super();
-    this.title = [
-      new Rule("isNotEmpty", "文章标题不能为空"),
-      new Rule(limitSpecialCharacters, "文章标题不能包含特殊字符"),
-    ];
-    this.description = [
-      new Rule("isNotEmpty", "文章简介不能为空"),
-      new Rule(limitSpecialCharacters, "文章简介不能包含特殊字符"),
-    ];
-    this.seo_keyword = [
-      new Rule("isNotEmpty", "文章关键字不能为空"),
-      new Rule(limitSpecialCharacters, "文章关键字不能包含特殊字符"),
-    ];
-    this.status = [
-      new Rule("isNotEmpty", "文章展示状态不能为空"),
-      new Rule("isInt", "文章展示状态需要0或者1的正整数",{ min: 0, max: 1 }),
-    ];
-    this.category_id = [
-      new Rule("isNotEmpty", "文章分类不能为空"),
-      new Rule("isInt", "文章分类要正整数", { min: 1 }),
-    ];
-    this.sort_order = [
-      new Rule("isNotEmpty", "文章排序不能为空"),
-      new Rule("isInt", "文章排序需要正整数", { min: 1 }),
-    ];
-    this.content = [new Rule("isNotEmpty", "文章内容不能为空")];
+    this.page = new Rule("isInt", "page必须是正整数", { min: 1, optional: true, defaultValue: 1 });
+    this.limit = new Rule("isInt", "limit必须是正整数", { min: 1, max: 100, optional: true, defaultValue: 10 });
+    this.status = new Rule("isOptional", "", { optional: true });
+    this.keyword = new Rule("isOptional", "", { optional: true });
+    this.category_id = new Rule("isOptional", "", { optional: true });
   }
-
-  async checkCategoryById() {
-    // 检查是否存在分类
-    if (!(await categoryDao.isExist(this.data.body.category_id, "id"))) {
-      throw new global.errs.Existing("没有找到相关分类");
-    }
-  }
-
-  async checkArticleByname() {
-    // 检查是否存在文章
-    if (await articleDao.isExist(this.data.body.title, "title")) {
-      throw new global.errs.Existing("文章已存在");
-    }
-  }
-
-  //通过id排除当前更新数据，查询title字段是否存在
-  async checkArticleNeIdToName() {
-    const { id , title } = this.data.body;
-    if (await articleDao.isExist({ id, title },'id,title')) {
-      // 如果存在，抛出存在信息
-      throw new global.errs.Existing("文章标题名称已被占用");
-    }
-  }
-
 }
 
 module.exports = {
   ArticleValidator,
+  ArticleUpdateValidator,
   PositiveIdParamsValidator,
+  ArticleListValidator,
 };

@@ -1,115 +1,91 @@
-// const express = require('express');
+/**
+ * @description 评论的路由 API 接口
+ * @description Comment's routing API interface
+ * @author huangchang
+ */
+const router = require("express").Router();
 
-// const { CommentDao } = require('@service/blog/comment')
-// const { ReplyDao } = require('@service/blog/reply')
-// const { CommentValidator, PositiveArticleIdParamsValidator } = require('@validators/blog/comment')
-// const { Auth } = require('@middlewares/auth');
+const {
+  CommentCreateValidator,
+  CommentUpdateValidator,
+  CommentListValidator,
+  PositiveIdParamsValidator,
+} = require("@validators/blog/comment");
+const { CommentService } = require("@service/blog/comment");
+const validate = require("@middlewares/validate");
+const { Auth } = require("@middlewares/auth");
 
-// const { Resolve } = require('@lib/helper');
-// const res = new Resolve();
+const auth = new Auth();
 
-// const AUTH_ADMIN = 16;
+/**
+ * 创建评论（登录用户）
+ */
+router.post(
+  "/comment/create",
+  auth.m(),
+  validate(CommentCreateValidator),
+  async (req, res) => {
+    res.success(await CommentService.create(req));
+  }
+);
 
-// const router = express.Router();
+/**
+ * 删除评论（需 content:delete）
+ */
+router.delete(
+  "/comment/del",
+  auth.hasPermission("content:delete"),
+  validate(PositiveIdParamsValidator),
+  async (req, res) => {
+    res.success(await CommentService.destroy(req));
+  }
+);
 
-// // 创建评论
-// router.post('/comment', async (ctx) => {
-//   // 通过验证器校验参数是否通过
-//   const v = await new CommentValidator().validate(ctx);
-//   const [err, data] = await CommentDao.create(v);
-//   if (!err) {
-//     const resData = {
-//       id: data.id,
-//       content: data.content,
-//       status: data.status,
-//       article_id: data.article_id,
-//       user_id: data.user_id,
-//       created_at: data.created_at
-//     };
-//     // 返回结果
-//     ctx.response.status = 200;
-//     ctx.body = res.json(resData);
+/**
+ * 更新评论状态（需 content:review）
+ */
+router.put(
+  "/comment/update",
+  auth.hasPermission("content:review"),
+  validate(CommentUpdateValidator),
+  async (req, res) => {
+    res.success(await CommentService.update(req));
+  }
+);
 
-//   } else {
-//     ctx.body = res.fail(err);
-//   }
-// })
+/**
+ * 评论列表（公开）
+ */
+router.get(
+  "/comment/getData",
+  validate(CommentListValidator),
+  async (req, res) => {
+    const { list, meta } = await CommentService.list(req);
+    res.page(list, meta);
+  }
+);
 
-// // 删除评论
-// router.delete('/comment/:id', new Auth(AUTH_ADMIN).m(), async (ctx) => {
+/**
+ * 评论详情（公开）
+ */
+router.get(
+  "/comment/detail",
+  validate(CommentListValidator),
+  async (req, res) => {
+    res.success(await CommentService.detail(req));
+  }
+);
 
-//   // 通过验证器校验参数是否通过
-//   const v = await new PositiveArticleIdParamsValidator().validate(ctx);
+/**
+ * 关联目标下的评论列表（公开）
+ */
+router.get(
+  "/comment/target/list",
+  validate(CommentListValidator),
+  async (req, res) => {
+    const data = await CommentService.targetList(req);
+    res.success(data);
+  }
+);
 
-//   // 获取分类ID参数
-//   const id = v.get('path.id');
-//   const [err, data] = await CommentDao.destroy(id);
-//   if (!err) {
-//     // 返回结果
-//     ctx.response.status = 200;
-//     ctx.body = res.success('删除评论成功')
-//   } else {
-//     ctx.body = res.fail(err)
-//   }
-// })
-
-// // 修改评论
-// router.put('/comment/:id', new Auth(AUTH_ADMIN).m(), async (ctx) => {
-//   // 通过验证器校验参数是否通过
-//   const v = await new PositiveArticleIdParamsValidator().validate(ctx);
-
-//   // 获取分类ID参数
-//   const id = v.get('path.id');
-//   const [err, data] = await CommentDao.update(id, v);
-//   if (!err) {
-//     // 返回结果
-//     ctx.response.status = 200;
-//     ctx.body = res.success('更新评论成功')
-//   } else {
-//     ctx.body = res.fail(err)
-//   }
-
-// })
-
-// // 获取评论列表
-// router.get('/comment', async (ctx) => {
-//   let [err, data] = await CommentDao.list(ctx.query);
-//   if (!err) {
-//     ctx.response.status = 200;
-//     ctx.body = res.json(data);
-//   } else {
-//     ctx.body = res.fail(err);
-//   }
-// })
-
-// // 获取评论详情
-// router.get('/comment/:id', new Auth(AUTH_ADMIN).m(), async (ctx) => {
-//   // 通过验证器校验参数是否通过
-//   const v = await new PositiveArticleIdParamsValidator().validate(ctx);
-
-//   // 获取分类ID参数
-//   const id = v.get('path.id');
-//   const [err, data] = await CommentDao.detail(id, ctx.query)
-//   // 返回结果
-//   if (!err) {
-//     ctx.response.status = 200;
-//     ctx.body = res.json(data);
-//   } else {
-//     ctx.body = res.fail(err);
-//   }
-// })
-
-// // 获取关联目标下的评论列表
-// router.get('/comment/target/list', async (ctx) => {
-//   const [err, data] = await CommentDao.targetComment(ctx.query)
-//   if (!err) {
-//     // 返回结果
-//     ctx.response.status = 200;
-//     ctx.body = res.json(data);
-//   } else {
-//     ctx.body = res.fail(err);
-//   }
-
-// })
-
-// module.exports = router
+module.exports = router;

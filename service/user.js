@@ -15,6 +15,7 @@ const { generateToken } = require("@lib/jwt");
  * 数据访问层：只做数据库操作，不处理请求、不签发 token
  */
 class UserDao {
+  /** 账户是否存在（支持批量判重） */
   static async isExist(fileds, type) {
     const res = await User.count({
       where: { [type]: { [Op.in]: fileds } },
@@ -22,10 +23,12 @@ class UserDao {
     return res === fileds.length;
   }
 
+  // 创建用户
   static async create({ email, password, username }) {
     return await User.create({ username, email, password });
   }
 
+  // 验证账户：查库 + 密码比对，返回 user
   static async verify(email, plainPassword) {
     const user = await User.findOne({ where: { email } });
     if (!user) {
@@ -38,6 +41,7 @@ class UserDao {
     return user;
   }
 
+  // 查询用户信息（不含密码）
   static async detail(id) {
     const user = await User.findOne({
       where: { id },
@@ -53,6 +57,7 @@ class UserDao {
     return await User.findByPk(id);
   }
 
+  // 删除用户
   static async destroy(id) {
     const user = await User.findByPk(id);
     if (!user) {
@@ -61,6 +66,7 @@ class UserDao {
     return await user.destroy();
   }
 
+  // 更新用户
   static async update(id, data) {
     const user = await User.findByPk(id);
     if (!user) {
@@ -69,6 +75,7 @@ class UserDao {
     return await user.update(data);
   }
 
+  // 查询用户角色和权限（通过关联一次性查出）
   static async findRolesAndPermissions(uid) {
     const user = await User.findByPk(uid, {
       include: [
@@ -102,6 +109,7 @@ class UserDao {
     return { roles, permissions: [...permissions] };
   }
 
+  // 查询默认角色（新用户注册自动绑定）
   static async findDefaultRole() {
     const role = await Role.findOne({ where: { isDefault: true, isCategory: false } });
     if (!role) {
@@ -110,13 +118,34 @@ class UserDao {
     return role;
   }
 
+  // 给用户绑定角色
   static async bindRoles(uid, roleIds) {
     const records = roleIds.map((role_id) => ({ user_id: uid, role_id }));
     return await UserRole.bulkCreate(records);
   }
 
+  // 解绑用户所有角色
   static async unbindRoles(uid) {
     return await UserRole.destroy({ where: { user_id: uid } });
+  }
+
+  // 查询用户密码（用于修改密码时比对）
+  static async findPasswordById(id) {
+    const user = await User.findByPk(id, { attributes: ["id", "password"] });
+    if (!user) {
+      throw new global.errs.NotFound("用户不存在");
+    }
+    return user;
+  }
+
+  // 更新用户密码（model 的 set 钩子会 bcrypt）
+  static async updatePassword(id, newPassword) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new global.errs.NotFound("用户不存在");
+    }
+    user.password = newPassword;
+    return await user.save();
   }
 
   static async list(query = {}) {
@@ -152,20 +181,27 @@ class UserDao {
  * 业务层：处理请求参数、调 DAO、做业务校验、签发 token
  */
 class UserService {
+  // 用户注册：邮箱查重 + 创建 + 绑定默认角色 + 签 token
   static async register(req) {
     const { email, password, username } = req.v.get("body");
 
+    // 业务校验：邮箱是否已注册
     if (await UserDao.isExist([email], "email")) {
       throw new global.errs.Existing("邮箱已被注册，请重新输入邮箱");
     }
 
+    // 创建用户
     const user = await UserDao.create({ email, password, username });
+
+    // 绑定默认角色
     const defaultRole = await UserDao.findDefaultRole();
     await UserDao.bindRoles(user.id, [defaultRole.id]);
 
+    // 返回同登录结构
     return await this._buildLoginPayload(user.id);
   }
 
+  // 用户登录：verify + 签 token + 返回角色权限
   static async login(req) {
     const { email, password } = req.v.get("body");
     const user = await UserDao.verify(email, password);
@@ -177,6 +213,7 @@ class UserService {
     return { msg: "已注销" };
   }
 
+  // 获取用户信息（含角色权限）
   static async userInfo(req) {
     const user = await UserDao.detail(req.auth.uid);
     const { roles, permissions } = await UserDao.findRolesAndPermissions(req.auth.uid);
@@ -251,6 +288,18 @@ class UserService {
     return await UserService.detail(req);
   }
 
+  // 修改密码：比对旧密码 + 更新新密码
+  static async updatePassword(req) {
+    const { oldPassword, newPassword } = req.v.get("body");
+    const user = await UserDao.findPasswordById(req.auth.uid);
+    if (!bcrypt.compareSync(oldPassword, user.password)) {
+      throw new global.errs.Existing("旧密码不正确");
+    }
+    await UserDao.updatePassword(req.auth.uid, newPassword);
+    return { msg: "密码修改成功" };
+  }
+
+  // 登录/注册成功后统一构建返回数据
   static async _buildLoginPayload(uid) {
     const token = generateToken(uid);
     const user = await UserDao.detail(uid);

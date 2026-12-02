@@ -1,7 +1,8 @@
 const { Role } = require("@models/role");
 const { Permission } = require("@models/permission");
 const { RolePermission } = require("@models/rolePermission");
-
+const { UserRole } = require("@models/userRole");
+const { Op } = require("sequelize");
 /**
  * 数据访问层：角色表 CRUD
  */
@@ -15,6 +16,42 @@ class RoleDao {
 
   static async findById(id) {
     return await Role.findByPk(id);
+  }
+
+  static async findByCode(code) {
+    return await Role.findOne({ where: { code } });
+  }
+
+  static async create(data) {
+    return await Role.create(data);
+  }
+
+  static async update(id, data) {
+    const role = await Role.findByPk(id);
+    if (!role) {
+      throw new global.errs.NotFound("角色不存在");
+    }
+    return await role.update(data);
+  }
+
+  static async destroy(id) {
+    const role = await Role.findByPk(id);
+    if (!role) {
+      throw new global.errs.NotFound("角色不存在");
+    }
+    // 检查是否有用户绑定了这个角色
+    const count = await UserRole.count({ where: { role_id: id } });
+    if (count > 0) {
+      throw new global.errs.Forbidden("该角色下还有用户，不能删除");
+    }
+    // 检查是否有子角色
+    const childCount = await Role.count({ where: { p_id: id } });
+    if (childCount > 0) {
+      throw new global.errs.Forbidden("该角色下还有子角色，不能删除");
+    }
+    // 删除角色权限关联
+    await RolePermission.destroy({ where: { role_id: id } });
+    return await role.destroy();
   }
 
   static async findPermissionsByRoleId(roleId) {
@@ -32,6 +69,26 @@ class RoleDao {
       throw new global.errs.NotFound("角色不存在");
     }
     return (role.permissions || []).map((p) => p.code);
+  }
+
+  static async replacePermissions(roleId, permissionIds) {
+    await RolePermission.destroy({ where: { role_id: roleId } });
+    if (permissionIds && permissionIds.length) {
+      const records = permissionIds.map((permission_id) => ({
+        role_id: roleId,
+        permission_id,
+      }));
+      await RolePermission.bulkCreate(records);
+    }
+  }
+
+  static async findPermissionIdsByCodes(codes) {
+    if (!codes || !codes.length) return [];
+    const perms = await Permission.findAll({
+      where: { code: { [Op.in]: codes } },
+      attributes: ["id"],
+    });
+    return perms.map((p) => p.id);
   }
 }
 
@@ -72,6 +129,64 @@ class RoleService {
   // 某角色拥有的权限 code 列表
   static async permissions(req) {
     const id = req.v.get("path.id");
+    return await RoleDao.findPermissionsByRoleId(id);
+  }
+
+  static async create(req) {
+    const body = req.v.get("body");
+    if (await RoleDao.findByCode(body.code)) {
+      throw new global.errs.Existing("角色代码已存在");
+    }
+    return await RoleDao.create({
+      name: body.name,
+      code: body.code,
+      description: body.description || null,
+      p_id: body.p_id || null,
+      isCategory: body.isCategory || false,
+      isDefault: body.isDefault || false,
+    });
+  }
+
+  static async update(req) {
+    const id = req.v.get("path.id");
+    const body = req.v.get("body");
+    const data = {};
+    if (body.name !== undefined) data.name = body.name;
+    if (body.code !== undefined) {
+      const exist = await RoleDao.findByCode(body.code);
+      if (exist && exist.id !== id) {
+        throw new global.errs.Existing("角色代码已存在");
+      }
+      data.code = body.code;
+    }
+    if (body.description !== undefined) data.description = body.description;
+    if (body.p_id !== undefined) data.p_id = body.p_id || null;
+    if (body.isDefault !== undefined) data.isDefault = body.isDefault;
+    return await RoleDao.update(id, data);
+  }
+
+  static async destroy(req) {
+    const id = req.v.get("path.id");
+    await RoleDao.destroy(id);
+    return { id };
+  }
+
+  static async savePermissions(req) {
+    const id = req.v.get("path.id");
+    const body = req.v.get("body");
+    const role = await RoleDao.findById(id);
+    if (!role) {
+      throw new global.errs.NotFound("角色不存在");
+    }
+    if (role.isCategory) {
+      throw new global.errs.Forbidden("分类节点不能分配权限");
+    }
+    let permissionIds = body.permissionIds || [];
+    // 如果传的是 code 数组，转成 id
+    if (permissionIds.length && typeof permissionIds[0] === "string") {
+      permissionIds = await RoleDao.findPermissionIdsByCodes(permissionIds);
+    }
+    await RoleDao.replacePermissions(id, permissionIds);
     return await RoleDao.findPermissionsByRoleId(id);
   }
 }

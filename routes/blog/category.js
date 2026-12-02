@@ -5,61 +5,58 @@
  */
 const router = require("express").Router();
 
-const { createCategoryValidator, positiveIdParamsValidator, updateCategoryValidator } = require("@validators/blog/category");
-const { CategoryDao } = require("@service/blog/category");
+const {
+  CreateCategoryValidator,
+  UpdateCategoryValidator,
+  PositiveIdParamsValidator,
+} = require("@validators/blog/category");
+const { CategoryService } = require("@service/blog/category");
+const validate = require("@middlewares/validate");
 const { Auth } = require("@middlewares/auth");
-const { FormatResult } = require("@lib/helper");
-const fmobj = new FormatResult();
+
 const auth = new Auth();
 
 /**
  * 创建分类
  */
-router.post("/category/create", auth.m(auth.Auth), async (req, res) => {
-  // 通过验证器校验参数是否通过
-  const v = await createCategoryValidator.validate(req);
-  await v.checkCategoryByName();
-  //创建分类
-  const data = await CategoryDao.create(v.get('body'));
-  // 返回结果
-  res.status(200).send(fmobj.json(data));
-});
+router.post(
+  "/category/create",
+  auth.hasPermission("category:create"),
+  validate(CreateCategoryValidator),
+  async (req, res) => {
+    res.success(await CategoryService.create(req));
+  },
+);
 
 /**
  * 删除分类
  */
-router.delete("/category/del", auth.m(auth.Auth), async (req, res) => {
-  // 通过验证器校验参数是否通过
-  const v = await positiveIdParamsValidator.validate(req);
-  await v.checkCategoryById();
-  //删除分类
-  await CategoryDao.destroy(v.data.body.id);
-  // 返回结果
-  res.status(200).send(fmobj.success("删除分类成功"));
-});
+router.delete(
+  "/category/del",
+  auth.hasPermission("category:delete"),
+  validate(PositiveIdParamsValidator),
+  async (req, res) => {
+    res.success(await CategoryService.destroy(req));
+  },
+);
 
 /**
  * 更新分类
  */
-router.put("/category/update", auth.m(auth.ADMIN), async (req, res) => {
-  // 通过验证器校验参数是否通过
-  const v = await updateCategoryValidator.validate(req);
-  await v.checkCategoryById();
-  await v.checkCategoryNeIdToName();
-  //更新分类
-  await CategoryDao.update(v.get('body'));
-  // 返回结果
-  res.status(200).send(fmobj.success("更新分类成功"));
-});
+router.put(
+  "/category/update",
+  auth.hasPermission("category:update"),
+  validate(UpdateCategoryValidator),
+  async (req, res) => {
+    res.success(await CategoryService.update(req));
+  },
+);
 
 /**
  * 获取所有的分类
  */
 router.get("/category/getData", async (req, res) => {
-  // 获取分类
-  const data = await CategoryDao.list(req.query);
-  // 返回结果
-  res.status(200).send(fmobj.json(data));
+  res.success(await CategoryService.list(req));
 });
 
 module.exports = router;

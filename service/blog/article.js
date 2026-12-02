@@ -6,287 +6,214 @@ const { Comment } = require("@models/blog/comment");
 const { User } = require("@models/user");
 const { transferByTocList } = require("@lib/utils");
 
-// 定义文章模型
+/**
+ * 数据访问层：文章 CRUD
+ */
 class ArticleDao {
   /** 文章是否存在 */
-  async isExist(filed, type) {
+  static async isExist(filed, type) {
     const isNeId = ["id", "title"].every((key) => type.split(",").includes(key));
     const res = await Article.count({
-      where: isNeId ? { [Op.and] : { title: filed.title, id: { [Op.ne]: filed.id } } } : { [type] : filed },
+      where: isNeId
+        ? { [Op.and]: { title: filed.title, id: { [Op.ne]: filed.id } } }
+        : { [type]: filed },
     });
     return res > 0;
   }
 
-  static async _handleCategory(data, ids) {
-    const finner = {
-      where: {
-        id: {},
-      },
-      attributes: ["id", "name"],
-    };
-
-    if (Array.isArray(ids)) {
-      finner.where.id = {
-        [Op.in]: ids,
-      };
-    } else {
-      finner.where.id = ids;
-    }
-
-    try {
-      if (Array.isArray(ids)) {
-        const res = await Category.findAll(finner);
-        let category = {};
-        res.forEach((item) => {
-          category[item.id] = item;
-        });
-        data.forEach((item) => {
-          item.setDataValue( "category_info", category[item.category_id] || null);
-        });
-      } else {
-        const res = await Category.findOne(finner);
-        data.setDataValue("category_info", res);
-      }
-
-      return [null, data];
-    } catch (err) {
-      return [err, null];
-    }
+  static async create(data) {
+    return await Article.create(data);
   }
 
-  static async _handleUser(data, ids) {
-    const finner = {
-      where: {
-        id: {},
-      },
-      attributes: ["id", "email", "nickname"],
-    };
-
-    if (Array.isArray(ids)) {
-      finner.where.id = {
-        [Op.in]: ids,
-      };
-    } else {
-      finner.where.id = ids;
-    }
-
-    if (Array.isArray(ids)) {
-      const res = await User.findAll(finner);
-      let user = {};
-      res.forEach((item) => {
-        user[item.id] = item;
-      });
-
-      data.forEach((item) => {
-        item.setDataValue("user_info", user[item.user_id] || null);
-      });
-    } else {
-      const res = await User.findOne(finner);
-      data.setDataValue("user_info", res);
-    }
+  static async destroy(id) {
+    return await Article.destroy({ where: { id } });
   }
 
-  // 创建文章
-  static async create(v, user_id) {
-    const {
-      title,
-      description,
-      img_url,
-      seo_keyword,
-      status = 1,
-      sort_order,
-      category_id,
-      content,
-    } = v.data.body;
-    // 创建文章
-    return await Article.create({
-        user_id,
-        title,
-        description,
-        img_url,
-        seo_keyword,
-        status,
-        sort_order,
-        category_id,
-        content,
-        toc: JSON.stringify(transferByTocList(v.get("body.tocList"))),
-      });
+  static async update(id, data) {
+    return await Article.update(data, { where: { id } });
   }
 
-  // 获取文章列表
+  static async findById(id) {
+    return await Article.findByPk(id);
+  }
+
+  // 文章列表
   static async list(params = {}) {
     const { page = 1, limit = 10, status, keyword, category_id } = params;
 
-    //文章过滤条件
-    let articleFilter = {};
-
-    // 分类过滤条件
-    let categoryFilter = {};
-
-    // 筛选方式：存在分类ID
+    const articleFilter = {};
     if (category_id) {
-      categoryFilter.id = category_id;
+      articleFilter.category_id = category_id;
     }
-
-    // 筛选方式：存在搜索文章标题关键字
     if (keyword) {
-      articleFilter.title = {
-        [Op.like]: `%${keyword}%`,
-      };
+      articleFilter.title = { [Op.like]: `%${keyword}%` };
     }
-    //筛选方式：存在文章状态
     if (status) {
       articleFilter.status = status;
     }
-    
-    //排序过滤 默认为创建时间排序
-    let orderField = "created_at";
 
-    switch (status) {
-      //发布状态
-      case 'published':
-        orderField = 'published_at';
-      break;
-      //草稿状态
-      case 'draft':
-        orderField = 'updated_at';
-      break;
-      //待审核状态
-      case 'pending':
-        orderField = 'created_at';
-      break;
-    }
-
-    const article = await Article.scope({ method: ['deleted', [0, 2] ] }).findAndCountAll({
-      // include: [
-      //   {
-      //     model: Category,
-      //     as: "category_info",
-      //     attributes: ["id", "name"],
-      //     where: categoryFilter,
-      //   },
-      // ],
-      offset: (page * 1 - 1) * limit, //跳过多少条数据查询
-      limit: +limit, //每页10条
+    const article = await Article.findAndCountAll({
+      offset: (page - 1) * limit,
+      limit: +limit,
       where: articleFilter,
-      order: [['created_at', "DESC"]],
-      attributes: {
-        exclude: ["content", "toc"],
-      },
+      order: [["created_at", "DESC"]],
+      attributes: { exclude: ["content", "toc"] },
     });
 
-    // 处理创建人
-    // await ArticleDao._handleUser(article.rows,arrayUnique(article.rows.map((item) => item.user_id)));
-
     const total_pages = Math.ceil(article.count / limit);
-
     return {
-        rows : article.rows,
-        // 分页
-        meta: {
-          page,
-          limit,
-          total: article.count,
-          total_pages,
-          hasNext_page: page < total_pages,
-        },
+      list: article.rows,
+      meta: {
+        page,
+        limit,
+        total: article.count,
+        total_pages,
+        hasNext_page: page < total_pages,
+      },
     };
   }
 
-  // 删除文章
-  static async destroy(id) {
-    await Article.destroy({ where: { id } });
-  }
-
-  // 更新文章
-  static async update(v, user_id) {
-    const {
-      id,
-      title,
-      description,
-      img_url,
-      seo_keyword,
-      status = 1,
-      sort_order,
-      category_id,
-      content,
-    } = v.data.body;
-    // 更新文章
-    await Article.update({
-        user_id,
-        title,
-        description,
-        img_url,
-        seo_keyword,
-        status,
-        sort_order,
-        category_id,
-        content,
-        toc: JSON.stringify(transferByTocList(v.get("body.tocList"))),
-    },{
-      where: { id }
-    });
-  }
-
-  // 文章详情
+  // 文章详情：关联分类、用户、评论数
   static async detail(id) {
-    let article = await Article.findOne({
-      where: {
-        id,
-        deleted_at: null,
-      },
-    });
-
-    // 处理分类
-    const [categoryError, dataAndCategory] = await ArticleDao._handleCategory(
-      article,
-      article.category_id
-    );
-    if (!categoryError) {
-      article = dataAndCategory;
-    }
-
-    // 处理创建人
-    await ArticleDao._handleUser(article, article.user_id);
-
+    let article = await Article.findOne({ where: { id } });
     if (!article) {
       throw new global.errs.NotFound("没有找到相关文章");
     }
 
-    const comment = await Comment.findAndCountAll({
-      where: {
-        article_id: id,
-        status: 1,
-        deleted_at: null,
-      },
-      attributes: ["id"],
-    });
-
-    if (comment) {
-      article.setDataValue("comment_count", comment.count || 0);
+    // 关联分类
+    if (article.category_id) {
+      const category = await Category.findByPk(article.category_id, {
+        attributes: ["id", "name"],
+      });
+      article.setDataValue("category_info", category || null);
+    } else {
+      article.setDataValue("category_info", null);
     }
+
+    // 关联用户
+    if (article.user_id) {
+      const user = await User.findByPk(article.user_id, {
+        attributes: ["id", "username", "email"],
+      });
+      article.setDataValue("user_info", user || null);
+    } else {
+      article.setDataValue("user_info", null);
+    }
+
+    // 评论数
+    const commentCount = await Comment.count({
+      where: { article_id: id, status: "approved" },
+    });
+    article.setDataValue("comment_count", commentCount);
+
     return article;
   }
 
-  // 更新文章浏览次数
+  // 更新浏览次数
   static async updateBrowse(id, browse) {
-    // 查询文章
     const article = await Article.findByPk(id);
     if (!article) {
       throw new global.errs.NotFound("没有找到相关文章");
     }
-    // 更新文章浏览
-    article.browse = browse;
+    article.browse_num = browse;
+    return await article.save();
+  }
+}
 
-    try {
-      const res = await article.save();
-      return [null, res];
-    } catch (err) {
-      return [err, null];
+/**
+ * 业务层：文章业务校验 + 编排
+ */
+class ArticleService {
+  // 创建文章
+  static async create(req) {
+    const body = req.v.get("body");
+
+    // 分类必须存在
+    const category = await Category.findByPk(body.category_id);
+    if (!category) {
+      throw new global.errs.NotFound("分类不存在");
     }
+    // 标题查重
+    if (await ArticleDao.isExist(body.title, "title")) {
+      throw new global.errs.Existing("文章标题已存在");
+    }
+
+    const data = {
+      user_id: req.auth.uid,
+      title: body.title,
+      description: body.description,
+      img_url: body.img_url || null,
+      seo_keyword: body.seo_keyword,
+      status: body.status || "draft",
+      comment_switch: body.comment_switch !== undefined ? body.comment_switch : 1,
+      sort_order: body.sort_order || 1,
+      category_id: body.category_id,
+      content: body.content,
+      toc: JSON.stringify(transferByTocList(body.tocList || [])),
+    };
+    return await ArticleDao.create(data);
+  }
+
+  // 删除文章
+  static async destroy(req) {
+    const id = req.v.get("path.id");
+    if (!(await ArticleDao.findById(id))) {
+      throw new global.errs.NotFound("没有找到相关文章");
+    }
+    await ArticleDao.destroy(id);
+    return { id };
+  }
+
+  // 更新文章
+  static async update(req) {
+    const body = req.v.get("body");
+    const id = body.id;
+
+    if (!(await ArticleDao.findById(id))) {
+      throw new global.errs.NotFound("没有找到相关文章");
+    }
+    if (body.category_id) {
+      const category = await Category.findByPk(body.category_id);
+      if (!category) {
+        throw new global.errs.NotFound("分类不存在");
+      }
+    }
+    if (await ArticleDao.isExist({ id, title: body.title }, "id,title")) {
+      throw new global.errs.Existing("文章标题已存在");
+    }
+
+    const data = { user_id: req.auth.uid };
+    if (body.title !== undefined) data.title = body.title;
+    if (body.description !== undefined) data.description = body.description;
+    if (body.img_url !== undefined) data.img_url = body.img_url;
+    if (body.seo_keyword !== undefined) data.seo_keyword = body.seo_keyword;
+    if (body.status !== undefined) data.status = body.status;
+    if (body.comment_switch !== undefined) data.comment_switch = body.comment_switch;
+    if (body.sort_order !== undefined) data.sort_order = body.sort_order;
+    if (body.category_id !== undefined) data.category_id = body.category_id;
+    if (body.content !== undefined) data.content = body.content;
+    if (body.tocList !== undefined) data.toc = JSON.stringify(transferByTocList(body.tocList || []));
+
+    await ArticleDao.update(id, data);
+    return await ArticleDao.findById(id);
+  }
+
+  // 文章列表
+  static async list(req) {
+    const query = req.v.get("query");
+    return await ArticleDao.list(query);
+  }
+
+  // 文章详情 + 浏览数 +1
+  static async detail(req) {
+    const id = req.v.get("query.id") || req.v.get("path.id");
+    const article = await ArticleDao.detail(id);
+    await ArticleDao.updateBrowse(id, (article.browse_num || 0) + 1);
+    return article;
   }
 }
 
 module.exports = {
   ArticleDao,
+  ArticleService,
 };

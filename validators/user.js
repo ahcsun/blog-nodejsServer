@@ -13,6 +13,7 @@ class RegisterValidator extends LinValidator {
   }
 
   validatePassword(req) {
+    // 纯字符串/格式校验用 req.body.xxx；isInt/isFloat/isBoolean/isOptional 用 this.get("body.xxx") 拿解析后的值。
     if (req.body.password !== req.body.confirmPassword) {
       return [false, "两次输入的密码不一致，请重新输入", "confirmPassword"];
     }
@@ -52,6 +53,19 @@ class UserUpdateValidator extends LinValidator {
   }
 }
 
+// 修改密码
+class UpdatePasswordValidator extends LinValidator {
+  constructor() {
+    super();
+    this.oldPassword = new Rule("isLength", "旧密码不能为空", { min: 1 });
+    this.newPassword = new Rule(
+      "matches",
+      "新密码8~16位，含字母、数字、特殊字符",
+      /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@$!%*#?&])[A-Za-z\d$@$!%*#?&]{8,16}$/
+    );
+  }
+}
+
 class TokenNotEmptyValidator extends LinValidator {
   constructor() {
     super();
@@ -71,6 +85,7 @@ module.exports = {
   UserLoginValidator,
   UserListValidator,
   UserUpdateValidator,
+  UpdatePasswordValidator,
   TokenNotEmptyValidator,
   PositiveIdParamsValidator,
 };

@@ -16,7 +16,9 @@ class InitManager {
     app.use(resHander);
     // 加载路由
     this.initLoadRouters();
-    // 使用错误捕获中间件（必须在路由之后、且保持 4 个参数）
+    // 404 兜底（必须在路由之后、错误处理之前）
+    app.use((req, res, next) => next(new global.errs.NotFound()));
+    // 使用错误捕获中间件（4 个参数，必须是最后一个）
     app.use(catchError);
   };
 
