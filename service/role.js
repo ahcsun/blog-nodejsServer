@@ -3,6 +3,7 @@ const { Permission } = require("@models/permission");
 const { RolePermission } = require("@models/rolePermission");
 const { UserRole } = require("@models/userRole");
 const { Op } = require("sequelize");
+
 /**
  * 数据访问层：角色表 CRUD
  */
@@ -132,14 +133,19 @@ class RoleService {
     return await RoleDao.findPermissionsByRoleId(id);
   }
 
+  // 创建角色
   static async create(req) {
     const body = req.v.get("body");
-    if (await RoleDao.findByCode(body.code)) {
+    // 前端没传 code 时自动生成，避免撞唯一索引
+    const code =
+      body.code ||
+      `custom_role_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (await RoleDao.findByCode(code)) {
       throw new global.errs.Existing("角色代码已存在");
     }
     return await RoleDao.create({
       name: body.name,
-      code: body.code,
+      code,
       description: body.description || null,
       p_id: body.p_id || null,
       isCategory: body.isCategory || false,
@@ -147,6 +153,7 @@ class RoleService {
     });
   }
 
+  // 更新角色
   static async update(req) {
     const id = req.v.get("path.id");
     const body = req.v.get("body");
@@ -165,12 +172,14 @@ class RoleService {
     return await RoleDao.update(id, data);
   }
 
+  // 删除角色
   static async destroy(req) {
     const id = req.v.get("path.id");
     await RoleDao.destroy(id);
     return { id };
   }
 
+  // 保存角色权限
   static async savePermissions(req) {
     const id = req.v.get("path.id");
     const body = req.v.get("body");
