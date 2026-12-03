@@ -19,7 +19,7 @@ app.use(express.urlencoded({ extended: true }));
 // 创建限制规则
 app.use(rateLimit({
   windowMs: 1 * 60 * 1000, // 1分钟
-  max: 20, // 限制每个IP在1分钟内最多20次请求
+  max: 50, // 限制每个IP在1分钟内最多20次请求
   message: 'Sometimes You Just Have to Slow Down.',
   standardHeaders: true, // 返回速率限制信息在 `RateLimit-*` headers中
   legacyHeaders: false, // 禁用 `X-RateLimit-*` headers

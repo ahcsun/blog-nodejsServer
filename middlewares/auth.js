@@ -1,4 +1,5 @@
 // middlewares/auth.js
+// 同一路由挂多个 hasPermission 时，req.auth 被重置，重复查库
 const jwt = require("jsonwebtoken");
 const { User } = require("@models/user");
 const { Role } = require("@models/role");

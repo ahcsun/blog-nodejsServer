@@ -10,7 +10,10 @@ class RegisterValidator extends LinValidator {
     );
     this.confirmPassword = this.password;
     this.username = new Rule("isLength", "昵称长度必须在2~16之间", { min: 2, max: 16 });
-    this.status = new Rule("isInt", "状态只能是0或1", { min: 0, max: 1, optional: true });
+    this.status = [
+      new Rule("isOptional"),
+      new Rule("isInt", "状态只能是0或1", { min: 0, max: 1 }),
+    ];
   }
 
   validatePassword(req) {
@@ -36,11 +39,17 @@ class UserLoginValidator extends LinValidator {
 class UserListValidator extends LinValidator {
   constructor() {
     super();
-    this.page = new Rule("isInt", "page必须是正整数", { min: 1, optional: true, defaultValue: 1 });
-    this.page_size = new Rule("isInt", "page_size必须是正整数", { min: 1, max: 100, optional: true, defaultValue: 10 });
-    this.username = new Rule("isOptional", "", { optional: true });
-    this.email = new Rule("isOptional", "", { optional: true });
-    this.status = new Rule("isOptional", "", { optional: true });
+    this.page = [
+      new Rule("isOptional", "", 1),
+      new Rule("isInt", "page必须是正整数", { min: 1 }),
+    ];
+    this.page_size = [
+      new Rule("isOptional", "", 10),
+      new Rule("isInt", "page_size必须是正整数", { min: 1, max: 100 }),
+    ];
+    this.username = new Rule("isOptional");
+    this.email = new Rule("isOptional");
+    this.status = new Rule("isOptional");
   }
 }
 
@@ -48,9 +57,18 @@ class UserUpdateValidator extends LinValidator {
   constructor() {
     super();
     this.id = new Rule("isInt", "用户ID需要正整数", { min: 1 });
-    this.username = new Rule("isLength", "昵称长度必须在2~16之间", { min: 2, max: 16, optional: true });
-    this.email = new Rule("isEmail", "电子邮箱不符合规范", { optional: true });
-    this.status = new Rule("isInt", "状态只能是0或1", { min: 0, max: 1, optional: true });
+    this.username = [
+      new Rule("isOptional"),
+      new Rule("isLength", "昵称长度必须在2~16之间", { min: 2, max: 16 }),
+    ];
+    this.email = [
+      new Rule("isOptional"),
+      new Rule("isEmail", "电子邮箱不符合规范"),
+    ];
+    this.status = [
+      new Rule("isOptional"),
+      new Rule("isInt", "状态只能是0或1", { min: 0, max: 1 }),
+    ];
   }
 }
 

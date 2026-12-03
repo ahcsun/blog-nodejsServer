@@ -91,15 +91,33 @@ class RoleDao {
     });
     return perms.map((p) => p.id);
   }
+
+  // 统计每个角色绑定的用户数
+  static async countUsersByRole() {
+    const rows = await UserRole.findAll({
+      attributes: [
+        "role_id",
+        [UserRole.sequelize.fn("COUNT", UserRole.sequelize.col("user_id")), "count"],
+      ],
+      group: ["role_id"],
+      raw: true,
+    });
+    const map = {};
+    rows.forEach((r) => {
+      map[r.role_id] = parseInt(r.count, 10);
+    });
+    return map;
+  }
 }
 
 /**
  * 业务层：角色树、角色权限
  */
 class RoleService {
-  // 角色树（含 isCategory 分类节点）
+  // 角色树（含 isCategory 分类节点、userCount 用户数）
   static async tree() {
     const list = await RoleDao.findAll();
+    const countMap = await RoleDao.countUsersByRole();
     const map = new Map();
     const tree = [];
 
@@ -112,6 +130,7 @@ class RoleService {
         isCategory: role.isCategory,
         isDefault: role.isDefault,
         p_id: role.p_id,
+        userCount: countMap[role.id] || 0,
         children: [],
       });
     }
