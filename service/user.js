@@ -272,9 +272,9 @@ class UserService {
     return await UserService.detail(req);
   }
 
-  // 删除用户（软删除）—— 兼容 path.id 和 body.id
+  // 删除用户
   static async destroy(req) {
-    const id = req.v.get("path.id") || req.v.get("body.id");
+    const id = req.v.get("path.id");
     await UserDao.destroy(id);
     return { id };
   }

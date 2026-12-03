@@ -25,8 +25,8 @@ router.post("/permission", auth.hasPermission("access:permission-config"), valid
   res.success(await PermissionService.create(req));
 });
 
-// 删除权限（body 带 id，配合 TableUtilRef.deleteHandle）
-router.delete("/permission/del", auth.hasPermission("access:permission-config"), validate(PositiveIdParamsValidator), async (req, res) => {
+// 删除权限
+router.delete("/permission/:id", auth.hasPermission("access:permission-config"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await PermissionService.destroy(req));
 });
 

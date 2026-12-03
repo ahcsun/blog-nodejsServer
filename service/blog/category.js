@@ -72,7 +72,7 @@ class CategoryService {
 
   // 删除分类：检查存在 + 删除
   static async destroy(req) {
-    const id = req.v.get("path.id") || req.v.get("body.id");
+    const id = req.v.get("body.id");
     if (!(await CategoryDao.isExist(id, "id"))) {
       throw new global.errs.NotFound("没有找到相关分类");
     }

@@ -28,7 +28,7 @@ router.post(
   validate(ArticleValidator),
   async (req, res) => {
     res.success(await ArticleService.create(req));
-  }
+  },
 );
 
 /**
@@ -40,7 +40,7 @@ router.delete(
   validate(PositiveIdParamsValidator),
   async (req, res) => {
     res.success(await ArticleService.destroy(req));
-  }
+  },
 );
 
 /**
@@ -52,7 +52,7 @@ router.put(
   validate(ArticleUpdateValidator),
   async (req, res) => {
     res.success(await ArticleService.update(req));
-  }
+  },
 );
 
 /**
@@ -64,7 +64,7 @@ router.get(
   async (req, res) => {
     const { list, meta } = await ArticleService.list(req);
     res.page(list, meta);
-  }
+  },
 );
 
 /**

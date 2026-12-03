@@ -37,21 +37,13 @@ router.delete("/role/:id", auth.hasPermission("access:role-manage"), validate(Po
 });
 
 // 某角色的权限 code 列表
-router.get(
-  "/role/:id/permissions",
-  auth.hasPermission("access:role-manage"),
-  validate(PositiveIdParamsValidator),
-  async (req, res) => {
+router.get("/role/:id/permissions",auth.hasPermission("access:role-manage"),validate(PositiveIdParamsValidator),async (req, res) => {
     res.success(await RoleService.permissions(req));
   }
 );
 
 // 保存角色权限
-router.put(
-  "/role/:id/permissions",
-  auth.hasPermission("access:assign"),
-  validate(RolePermissionsValidator),
-  async (req, res) => {
+router.put( "/role/:id/permissions",auth.hasPermission("access:assign"),validate(RolePermissionsValidator),async (req, res) => {
     res.success(await RoleService.savePermissions(req));
   }
 );

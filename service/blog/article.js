@@ -156,7 +156,7 @@ class ArticleService {
 
   // 删除文章
   static async destroy(req) {
-    const id = req.v.get("path.id");
+    const id = req.v.get("body.id");
     if (!(await ArticleDao.findById(id))) {
       throw new global.errs.NotFound("没有找到相关文章");
     }

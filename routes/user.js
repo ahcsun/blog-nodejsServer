@@ -56,7 +56,7 @@ router.post("/user/create", auth.hasPermission("user:create"), validate(Register
 });
 
 // 删除用户（需 user:delete）
-router.delete("/user/del", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
+router.delete("/user/:id", auth.hasPermission("user:delete"), validate(PositiveIdParamsValidator), async (req, res) => {
   res.success(await UserService.destroy(req));
 });
 

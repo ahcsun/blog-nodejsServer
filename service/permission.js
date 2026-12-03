@@ -115,9 +115,9 @@ class PermissionService {
     return await PermissionDao.update(id, data);
   }
 
-  // 删除权限 —— 兼容 path.id 和 body.id
+  // 删除权限
   static async destroy(req) {
-    const id = req.v.get("path.id") || req.v.get("body.id");
+    const id = req.v.get("path.id");
     await PermissionDao.destroy(id);
     return { id };
   }

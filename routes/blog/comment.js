@@ -26,7 +26,7 @@ router.post(
   validate(CommentCreateValidator),
   async (req, res) => {
     res.success(await CommentService.create(req));
-  }
+  },
 );
 
 /**
@@ -38,7 +38,7 @@ router.delete(
   validate(PositiveIdParamsValidator),
   async (req, res) => {
     res.success(await CommentService.destroy(req));
-  }
+  },
 );
 
 /**
@@ -50,7 +50,7 @@ router.put(
   validate(CommentUpdateValidator),
   async (req, res) => {
     res.success(await CommentService.update(req));
-  }
+  },
 );
 
 /**
@@ -62,7 +62,7 @@ router.get(
   async (req, res) => {
     const { list, meta } = await CommentService.list(req);
     res.page(list, meta);
-  }
+  },
 );
 
 /**
@@ -73,7 +73,7 @@ router.get(
   validate(CommentListValidator),
   async (req, res) => {
     res.success(await CommentService.detail(req));
-  }
+  },
 );
 
 /**
@@ -85,7 +85,7 @@ router.get(
   async (req, res) => {
     const data = await CommentService.targetList(req);
     res.success(data);
-  }
+  },
 );
 
 module.exports = router;

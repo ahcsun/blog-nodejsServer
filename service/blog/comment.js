@@ -243,7 +243,7 @@ class CommentService {
 
   // 删除评论
   static async destroy(req) {
-    const id = req.v.get("path.id");
+    const id = req.v.get("body.id");
     if (!(await CommentDao.findById(id))) {
       throw new global.errs.NotFound("没有找到相关评论");
     }
