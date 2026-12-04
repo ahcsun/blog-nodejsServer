@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { DashboardService } = require("@service/dashboard");
+const { DashboardService } = require("@service/blog/dashboard");
 const { Auth } = require("@middlewares/auth");
 const auth = new Auth();
 

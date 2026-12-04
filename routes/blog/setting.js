@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { SettingService } = require("@service/setting");
+const { SettingService } = require("@service/blog/setting");
 const { Auth } = require("@middlewares/auth");
 const auth = new Auth();
 
