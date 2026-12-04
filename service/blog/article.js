@@ -36,28 +36,26 @@ class ArticleDao {
   static async findById(id) {
     return await Article.findByPk(id);
   }
-
-  // 文章列表
+  // 文章列表（带分类、作者）
   static async list(params = {}) {
     const { page = 1, limit = 10, status, keyword, category_id } = params;
 
     const articleFilter = {};
-    if (category_id) {
-      articleFilter.category_id = category_id;
-    }
-    if (keyword) {
-      articleFilter.title = { [Op.like]: `%${keyword}%` };
-    }
-    if (status) {
-      articleFilter.status = status;
-    }
+    if (category_id) articleFilter.category_id = category_id;
+    if (keyword) articleFilter.title = { [Op.like]: `%${keyword}%` };
+    if (status) articleFilter.status = status;
 
     const article = await Article.findAndCountAll({
       offset: (page - 1) * limit,
       limit: +limit,
       where: articleFilter,
-      order: [["created_at", "DESC"]],
+      order: [["id", "DESC"]],
       attributes: { exclude: ["content", "toc"] },
+      include: [
+        { model: Category, as: "category", attributes: ["id", "name"] },
+        { model: User, as: "author", attributes: ["id", "username"] },
+      ],
+      distinct: true,
     });
 
     const total_pages = Math.ceil(article.count / limit);
@@ -75,30 +73,22 @@ class ArticleDao {
 
   // 文章详情：关联分类、用户、评论数
   static async detail(id) {
-    let article = await Article.findOne({ where: { id } });
+    const article = await Article.findOne({ where: { id } });
     if (!article) {
       throw new global.errs.NotFound("没有找到相关文章");
     }
 
     // 关联分类
-    if (article.category_id) {
-      const category = await Category.findByPk(article.category_id, {
-        attributes: ["id", "name"],
-      });
-      article.setDataValue("category_info", category || null);
-    } else {
-      article.setDataValue("category_info", null);
-    }
+    const category = article.category_id
+      ? await Category.findByPk(article.category_id, { attributes: ["id", "name"] })
+      : null;
+    article.setDataValue("category_info", category);
 
     // 关联用户
-    if (article.user_id) {
-      const user = await User.findByPk(article.user_id, {
-        attributes: ["id", "username", "email"],
-      });
-      article.setDataValue("user_info", user || null);
-    } else {
-      article.setDataValue("user_info", null);
-    }
+    const user = article.user_id
+      ? await User.findByPk(article.user_id, { attributes: ["id", "username", "email"] })
+      : null;
+    article.setDataValue("user_info", user);
 
     // 评论数
     const commentCount = await Comment.count({
@@ -128,17 +118,15 @@ class ArticleService {
   static async create(req) {
     const body = req.v.get("body");
 
-    // 分类必须存在
     const category = await Category.findByPk(body.category_id);
     if (!category) {
       throw new global.errs.NotFound("分类不存在");
     }
-    // 标题查重
     if (await ArticleDao.isExist(body.title, "title")) {
       throw new global.errs.Existing("文章标题已存在");
     }
 
-    const data = {
+    return await ArticleDao.create({
       user_id: req.auth.uid,
       title: body.title,
       description: body.description,
@@ -150,8 +138,7 @@ class ArticleService {
       category_id: body.category_id,
       content: body.content,
       toc: JSON.stringify(transferByTocList(body.tocList || [])),
-    };
-    return await ArticleDao.create(data);
+    });
   }
 
   // 删除文章
@@ -178,7 +165,7 @@ class ArticleService {
         throw new global.errs.NotFound("分类不存在");
       }
     }
-    if (await ArticleDao.isExist({ id, title: body.title }, "id,title")) {
+    if (body.title !== undefined && (await ArticleDao.isExist({ id, title: body.title }, "id,title"))) {
       throw new global.errs.Existing("文章标题已存在");
     }
 
@@ -195,18 +182,17 @@ class ArticleService {
     if (body.tocList !== undefined) data.toc = JSON.stringify(transferByTocList(body.tocList || []));
 
     await ArticleDao.update(id, data);
-    return await ArticleDao.findById(id);
+    return await ArticleDao.detail(id);
   }
 
-  // 文章列表
+  // 列表
   static async list(req) {
-    const query = req.v.get("query");
-    return await ArticleDao.list(query);
+    return await ArticleDao.list(req.v.get("query"));
   }
 
-  // 文章详情 + 浏览数 +1
+  // 详情（id 从 query 取，浏览数 +1）
   static async detail(req) {
-    const id = req.v.get("query.id") || req.v.get("path.id");
+    const id = req.v.get("query.id");
     const article = await ArticleDao.detail(id);
     await ArticleDao.updateBrowse(id, (article.browse_num || 0) + 1);
     return article;

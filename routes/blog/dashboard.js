@@ -1,0 +1,10 @@
+const router = require("express").Router();
+const { DashboardService } = require("@service/dashboard");
+const { Auth } = require("@middlewares/auth");
+const auth = new Auth();
+
+router.get("/dashboard/stats", auth.m(), async (req, res) => {
+  res.success(await DashboardService.stats());
+});
+
+module.exports = router;

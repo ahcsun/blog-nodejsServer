@@ -13,6 +13,9 @@ const { Category } = require("./blog/category");
 const { Article } = require("./blog/article");
 const { Comment } = require("./blog/comment");
 
+const { Album } = require("./blog/album");
+const { Photo } = require("./blog/photo");
+
 /**
  * https://demopark.github.io/sequelize-docs-Zh-CN/core-concepts/assocs.html
  * A 称为 源 模型,而 B 称为 目标 模型.
@@ -222,3 +225,8 @@ Comment.belongsTo(User, {
 
 /**=======================================================end====================================== */
 
+/**======================================================= 相册 ====================================== */
+Album.hasMany(Photo, { foreignKey: "album_id", as: "photos", onDelete: "CASCADE" });
+Photo.belongsTo(Album, { foreignKey: "album_id", as: "album" });
+User.hasMany(Album, { foreignKey: "user_id", as: "albums" });
+Album.belongsTo(User, { foreignKey: "user_id", as: "author" });

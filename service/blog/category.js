@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 
 const { Category } = require("@models/blog/category");
+const { Article } = require("@models/blog/article");
 
 class CategoryDao {
   /** 分类是否存在 */
@@ -25,19 +26,16 @@ class CategoryDao {
   }
 
   // 更新分类
-  static async update({ id, name, status, sort_order, p_id = null }) {
+  static async update({ id, name, sort_order, p_id = null }) {
     return await Category.update(
-      { name, status, sort_order, p_id },
+      { name, sort_order, p_id },
       { where: { id } }
     );
   }
 
-  // 分类列表
-  static async list({ status, name, id }) {
+  // 分类列表（带文章数）
+  static async list({ name, id } = {}) {
     const allWhere = {};
-    if (status) {
-      allWhere.status = status;
-    }
     if (name) {
       allWhere.name = { [Op.like]: `%${name}%` };
     }
@@ -45,10 +43,25 @@ class CategoryDao {
       allWhere.id = id;
     }
 
-    return await Category.findAll({
+    const categories = await Category.findAll({
       where: allWhere,
-      order: [["created_at", "DESC"]],
+      order: [["sort_order", "ASC"], ["id", "ASC"]],
     });
+
+    if (!categories.length) return [];
+
+    const counts = await Article.findAll({
+      attributes: ["category_id", [Article.sequelize.fn("COUNT", Article.sequelize.col("id")), "count"]],
+      group: ["category_id"],
+      raw: true,
+    });
+    const countMap = {};
+    counts.forEach((c) => { countMap[c.category_id] = +c.count; });
+
+    return categories.map((c) => ({
+      ...c.toJSON(),
+      articleCount: countMap[c.id] || 0,
+    }));
   }
 
   static async findById(id) {
@@ -70,11 +83,15 @@ class CategoryService {
     });
   }
 
-  // 删除分类：检查存在 + 删除
+  // 删除分类：检查存在 + 检查是否有文章 + 删除
   static async destroy(req) {
     const id = req.v.get("body.id");
     if (!(await CategoryDao.isExist(id, "id"))) {
       throw new global.errs.NotFound("没有找到相关分类");
+    }
+    const articleCount = await Article.count({ where: { category_id: id } });
+    if (articleCount > 0) {
+      throw new global.errs.Forbidden(`该分类下有 ${articleCount} 篇文章，无法删除`);
     }
     await CategoryDao.destroy(id);
     return { id };
@@ -92,7 +109,6 @@ class CategoryService {
     await CategoryDao.update({
       id: body.id,
       name: body.name,
-      status: body.status,
       sort_order: body.sort_order,
       p_id: body.p_id || null,
     });

@@ -174,7 +174,7 @@ class UserDao {
     });
 
     return {
-      data: user.rows,
+      rows: user.rows,
       meta: {
         current_page: page,
         per_page: page_size,
@@ -192,7 +192,7 @@ class UserDao {
 class UserService {
   // 用户注册：邮箱查重 + 创建 + 绑定默认角色 + 签 token
   static async register(req) {
-    const { email, password, username, status } = req.v.get("body");
+    const { email, password, username } = req.v.get("body");
 
     // 业务校验：邮箱是否已注册
     if (await UserDao.isExist([email], "email")) {
@@ -200,7 +200,7 @@ class UserService {
     }
 
     // 创建用户
-    const user = await UserDao.create({ email, password, username, status });
+    const user = await UserDao.create({ email, password, username });
 
     // 绑定默认角色
     const defaultRole = await UserDao.findDefaultRole();

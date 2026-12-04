@@ -11,7 +11,7 @@ Article.init(
       type: DataTypes.INTEGER.UNSIGNED,
       primaryKey: true,
       autoIncrement: true,
-      comment: '分类的唯一标识符，自增主键'
+      comment: '文章的唯一标识符，自增主键'
     },
     title: {
       type: DataTypes.STRING(255),
@@ -61,10 +61,10 @@ Article.init(
       comment: "排序编号,默认1,数值越大排越前,相等则自然排序",
     },
     status: {
-      type: DataTypes.ENUM("published", "draft", "pending"),
+      type: DataTypes.ENUM("published", "draft", "pending", "reviewing", "rejected"),
       allowNull: false,
       defaultValue: "draft",
-      comment: "文章状态: published(已发布), draft(草稿), pending(待审核)",
+      comment: "文章状态: published(已发布), draft(草稿), pending(待审核), reviewing(审核中), rejected(已驳回)",
     },
     comment_switch: {
       type: DataTypes.TINYINT,

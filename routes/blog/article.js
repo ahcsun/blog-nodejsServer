@@ -14,7 +14,6 @@ const {
 const { ArticleService } = require("@service/blog/article");
 const validate = require("@middlewares/validate");
 const { Auth } = require("@middlewares/auth");
-const { uploading } = require("@lib/upload");
 
 const auth = new Auth();
 
@@ -24,7 +23,6 @@ const auth = new Auth();
 router.post(
   "/article/create",
   auth.hasPermission("content:create"),
-  uploading.single("img"),
   validate(ArticleValidator),
   async (req, res) => {
     res.success(await ArticleService.create(req));
@@ -70,8 +68,12 @@ router.get(
 /**
  * 查询文章详情（公开）
  */
-router.get("/article/detail", async (req, res) => {
-  res.success(await ArticleService.detail(req));
-});
+router.get(
+  "/article/detail",
+  validate(PositiveIdParamsValidator),
+  async (req, res) => {
+    res.success(await ArticleService.detail(req));
+  }
+);
 
 module.exports = router;
