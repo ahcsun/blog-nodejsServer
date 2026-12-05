@@ -116,8 +116,7 @@ class CategoryService {
   }
 
   // 分类列表
-  static async list(req) {
-    const query = req.v.get("query");
+  static async list(query) {
     return await CategoryDao.list(query);
   }
 }

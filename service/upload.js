@@ -4,6 +4,7 @@ const qiniu = require("qiniu");
 
 class UploadService {
   static async localUpload(file) {
+    // 返回相对路径，前端和 nginx 负责拼域名
     return { url: `/upload/${file.filename}`, type: "local" };
   }
 
@@ -29,6 +30,7 @@ class UploadService {
         try { fs.unlinkSync(file.path); } catch (e) {}
         if (err) return reject(err);
         if (respInfo.statusCode === 200) {
+          // 七牛返回的是完整 CDN 域名 URL，不走相对路径
           resolve({ url: `${cfg.domain}/${respBody.key}`, key: respBody.key, type: "qiniu" });
         } else {
           reject(new Error(`七牛上传失败: ${respInfo.statusCode}`));

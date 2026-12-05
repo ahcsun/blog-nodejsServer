@@ -312,16 +312,13 @@ class UserService {
   static async _buildLoginPayload(uid) {
     const token = generateToken(uid);
     const user = await UserDao.detail(uid);
-    const { roles, permissions } = await UserDao.findRolesAndPermissions(uid);
 
     return {
       token,
       userInfo: {
         id: user.id,
         username: user.username,
-        email: user.email,
-        roles,
-        permissions,
+        email: user.email
       },
     };
   }

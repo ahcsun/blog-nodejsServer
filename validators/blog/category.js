@@ -35,10 +35,6 @@ class UpdateCategoryValidator extends LinValidator {
       new Rule("isOptional"),
       new Rule("isInt", "排序需要正整数", { min: 1 }),
     ];
-    this.status = [
-      new Rule("isOptional"),
-      new Rule("isInt", "状态只能是0或1", { min: 0, max: 1 }),
-    ];
     this.p_id = [
       new Rule("isOptional"),
       new Rule("isInt", "父分类ID需要正整数", { min: 1 }),

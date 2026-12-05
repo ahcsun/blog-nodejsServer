@@ -56,7 +56,7 @@ router.put(
  * 获取所有的分类
  */
 router.get("/category/getData", async (req, res) => {
-  res.success(await CategoryService.list(req));
+  res.success(await CategoryService.list(req.query));
 });
 
 module.exports = router;

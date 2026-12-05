@@ -4,7 +4,7 @@
   "description": "基于 Node.js express 实战开发的一套完整的博客项目网站",
   "scripts": {
     "dev": "cross-env NODE_ENV=dev NODE_APP_NAME=NodejsServer NODE_APP_PORT=5000 nodemon setup.js",
-    "start": "cross-env NODE_ENV=prod NODE_APP_PORT=5000 node setup.js"
+    "start": "cross-env NODE_ENV=prod NODE_SERVER_BASE_URL=https://api.你的域名.com node setup.js"
   },
   "author": "huangchang",
   "license": "ISC",
