@@ -43,6 +43,20 @@ class UploadService {
     if (type === "qiniu") return await UploadService.qiniuUpload(file);
     return await UploadService.localUpload(file);
   }
+
+  // 批量上传：一次接收多个文件，顺序上传，失败不中断
+  static async batchUpload(files, type = "local") {
+    const results = [];
+    for (const file of files) {
+      try {
+        const result = await UploadService.upload(file, type);
+        results.push({ ...result, originalName: file.originalname, success: true });
+      } catch (e) {
+        results.push({ url: null, type, originalName: file.originalname, success: false, error: e.message });
+      }
+    }
+    return results;
+  }
 }
 
 module.exports = { UploadService };

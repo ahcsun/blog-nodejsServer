@@ -3,6 +3,7 @@ const {
   AlbumCreateValidator,
   AlbumUpdateValidator,
   PhotoCreateValidator,
+  PhotoBatchCreateValidator,
   PhotoUpdateValidator,
   AlbumListValidator,
   PositiveIdParamsValidator,
@@ -34,6 +35,14 @@ router.delete("/album/del", auth.m(), validate(PositiveIdParamsValidator), async
 
 router.post("/photo/create", auth.m(), validate(PhotoCreateValidator), async (req, res) => {
   res.success(await PhotoService.create(req));
+});
+
+router.post("/photo/batch-create", auth.m(), validate(PhotoBatchCreateValidator), async (req, res) => {
+  res.success(await PhotoService.batchCreate(req));
+});
+
+router.post("/photo/batch-delete", auth.m(), async (req, res) => {
+  res.success(await PhotoService.batchDelete(req));
 });
 
 router.put("/photo/:id", auth.m(), validate(PhotoUpdateValidator), async (req, res) => {

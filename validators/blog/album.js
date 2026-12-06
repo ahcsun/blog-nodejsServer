@@ -29,6 +29,16 @@ class PhotoCreateValidator extends LinValidator {
   }
 }
 
+class PhotoBatchCreateValidator extends LinValidator {
+  constructor() {
+    super();
+    this.album_id = new Rule("isInt", "相册id需要正整数", { min: 1 });
+    this.urls = new Rule("isNotEmpty", "urls 不能为空");
+    this.title = new Rule("isOptional");
+    this.taken_at = new Rule("isOptional");
+  }
+}
+
 class PhotoUpdateValidator extends LinValidator {
   constructor() {
     super();
@@ -58,6 +68,7 @@ module.exports = {
   AlbumCreateValidator,
   AlbumUpdateValidator,
   PhotoCreateValidator,
+  PhotoBatchCreateValidator,
   PhotoUpdateValidator,
   AlbumListValidator,
   PositiveIdParamsValidator,

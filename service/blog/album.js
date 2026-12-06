@@ -64,6 +64,9 @@ class PhotoDao {
   static async create(data) {
     return await Photo.create(data);
   }
+  static async batchCreate(records) {
+    return await Photo.bulkCreate(records);
+  }
   static async update(id, data) {
     const photo = await Photo.findByPk(id);
     if (!photo) throw new global.errs.NotFound("照片不存在");
@@ -74,8 +77,11 @@ class PhotoDao {
     if (!photo) throw new global.errs.NotFound("照片不存在");
     return await photo.destroy();
   }
+  static async destroyByIds(ids) {
+    return await Photo.destroy({ where: { id: { [Op.in]: ids } } });
+  }
   static async listByAlbum(albumId) {
-    return await Photo.findAll({ where: { album_id: albumId }, order: [["id", "DESC"]] });
+    return await Photo.findAll({ where: { album_id: albumId }, order: [["taken_at", "DESC"], ["id", "DESC"]] });
   }
 }
 
@@ -128,6 +134,33 @@ class PhotoService {
       user_id: req.auth.uid,
     });
   }
+
+  // 批量创建：一次请求插入多条记录
+  static async batchCreate(req) {
+    const body = req.v.get("body");
+    const { album_id, urls, title, taken_at } = body;
+    const album = await Album.findByPk(album_id);
+    if (!album) throw new global.errs.NotFound("相册不存在");
+    const records = urls.map((url) => ({
+      album_id,
+      url,
+      title: title || null,
+      taken_at: taken_at || null,
+      user_id: req.auth.uid,
+    }));
+    return await PhotoDao.batchCreate(records);
+  }
+
+  // 批量删除：删除某个拍摄时间组下所有照片
+  static async batchDelete(req) {
+    const body = req.v.get("body");
+    const { ids } = body;
+    if (!ids || !ids.length) {
+      throw new global.errs.ParametersException("ids 不能为空");
+    }
+    return await PhotoDao.destroyByIds(ids);
+  }
+
   static async update(req) {
     const id = req.v.get("path.id");
     const body = req.v.get("body");
