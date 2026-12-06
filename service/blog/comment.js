@@ -43,11 +43,12 @@ class CommentDao {
     if (status) finner.status = status;
     if (content) finner.content = { [Op.like]: `%${content}%` };
 
-    const comment = await Comment.findAndCountAll({
+    const comment = await Comment.unscoped().findAndCountAll({
       limit: page_size,
       offset: (page - 1) * page_size,
       where: finner,
       order: [["created_at", "DESC"]],
+      attributes: { exclude: ["updated_at", "deleted_at"] }, // 覆盖 defaultScope，保留 created_at
     });
 
     let rows = comment.rows;

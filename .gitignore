@@ -13,3 +13,5 @@ config/index.js
 *.ntvs*
 *.njsproj
 *.sln
+
+public/
