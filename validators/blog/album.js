@@ -19,26 +19,28 @@ class AlbumUpdateValidator extends LinValidator {
   }
 }
 
-class PhotoCreateValidator extends LinValidator {
-  constructor() {
-    super();
-    this.album_id = new Rule("isInt", "相册id需要正整数", { min: 1 });
-    this.url = new Rule("isNotEmpty", "照片url不能为空");
-    this.title = new Rule("isOptional");
-    this.taken_at = new Rule("isOptional");
-  }
-}
-
-class PhotoBatchCreateValidator extends LinValidator {
+// 创建照片组（一次批量上传）
+class PhotoGroupCreateValidator extends LinValidator {
   constructor() {
     super();
     this.album_id = new Rule("isInt", "相册id需要正整数", { min: 1 });
     this.urls = new Rule("isNotEmpty", "urls 不能为空");
     this.title = new Rule("isOptional");
-    this.taken_at = new Rule("isOptional");
+    this.upload_time = new Rule("isOptional");
   }
 }
 
+// 更新照片组（标题、上传时间）
+class PhotoGroupUpdateValidator extends LinValidator {
+  constructor() {
+    super();
+    this.id = new Rule("isInt", "组id需要正整数", { min: 1 });
+    this.title = new Rule("isOptional");
+    this.upload_time = new Rule("isOptional");
+  }
+}
+
+// 更新单张照片（拍摄时间、标题）
 class PhotoUpdateValidator extends LinValidator {
   constructor() {
     super();
@@ -67,8 +69,8 @@ class PositiveIdParamsValidator extends LinValidator {
 module.exports = {
   AlbumCreateValidator,
   AlbumUpdateValidator,
-  PhotoCreateValidator,
-  PhotoBatchCreateValidator,
+  PhotoGroupCreateValidator,
+  PhotoGroupUpdateValidator,
   PhotoUpdateValidator,
   AlbumListValidator,
   PositiveIdParamsValidator,

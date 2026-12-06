@@ -15,6 +15,7 @@ const { Comment } = require("./blog/comment");
 
 const { Album } = require("./blog/album");
 const { Photo } = require("./blog/photo");
+const { PhotoGroup } = require("./blog/photoGroup");
 
 /**
  * https://demopark.github.io/sequelize-docs-Zh-CN/core-concepts/assocs.html
@@ -138,7 +139,7 @@ RolePermission.belongsTo(Permission, {
 
 /**=======================================================end====================================== */
 
-/**======================================================= 用户 分类、文章、评论 ====================================== */
+/**======================================================= 用户 分类、文章、评论、相册 ====================================== */
 
 // 1. Category 与 Article 的关系 (一对多)
 Category.hasMany(Article, {
@@ -213,20 +214,44 @@ Article.belongsTo(User, {
 // 6. User 与 Comment 的关系 (一对多)
 User.hasMany(Comment, {
   foreignKey: "user_id",
-  as: 'comments',
+  as: "comments",
   comment: "一个用户可以有多个评论",
 });
 
 Comment.belongsTo(User, {
   foreignKey: "user_id",
-  as: 'commenter',
+  as: "commenter",
   comment: "每个评论属于一个用户",
 });
 
-/**=======================================================end====================================== */
+// 相册和照片组：一对多
+Album.hasMany(PhotoGroup, {
+  foreignKey: "album_id",
+  as: "groups",
+  onDelete: "CASCADE",
+});
+PhotoGroup.belongsTo(Album, { foreignKey: "album_id", as: "album" });
 
-/**======================================================= 相册 ====================================== */
-Album.hasMany(Photo, { foreignKey: "album_id", as: "photos", onDelete: "CASCADE" });
+// 照片组和照片：一对多
+PhotoGroup.hasMany(Photo, {
+  foreignKey: "group_id",
+  as: "photos",
+  onDelete: "CASCADE",
+});
+Photo.belongsTo(PhotoGroup, { foreignKey: "group_id", as: "group" });
+
+// 相册和照片（保留兼容，直接查相册下所有照片）
+Album.hasMany(Photo, {
+  foreignKey: "album_id",
+  as: "photos",
+  onDelete: "CASCADE",
+});
 Photo.belongsTo(Album, { foreignKey: "album_id", as: "album" });
+
+// 用户和相册、照片组
 User.hasMany(Album, { foreignKey: "user_id", as: "albums" });
 Album.belongsTo(User, { foreignKey: "user_id", as: "author" });
+User.hasMany(PhotoGroup, { foreignKey: "user_id", as: "photoGroups" });
+PhotoGroup.belongsTo(User, { foreignKey: "user_id", as: "author" });
+
+/**=======================================================end====================================== */

@@ -1,5 +1,6 @@
 const { Op } = require("sequelize");
 const { Album } = require("@models/blog/album");
+const { PhotoGroup } = require("@models/blog/photoGroup");
 const { Photo } = require("@models/blog/photo");
 const { User } = require("@models/user");
 
@@ -16,10 +17,11 @@ class AlbumDao {
     const album = await Album.findByPk(id);
     if (!album) throw new global.errs.NotFound("相册不存在");
     await Photo.destroy({ where: { album_id: id } });
+    await PhotoGroup.destroy({ where: { album_id: id } });
     return await album.destroy();
   }
   static async findById(id) {
-    const album = await Album.findByPk(id, {
+  const album = await Album.findByPk(id, {
       include: [{ model: User, as: "author", attributes: ["id", "username"] }],
     });
     if (!album) throw new global.errs.NotFound("相册不存在");
@@ -29,12 +31,13 @@ class AlbumDao {
     const { page = 1, page_size = 10, keyword } = query;
     const filter = {};
     if (keyword) filter.title = { [Op.like]: `%${keyword}%` };
-    const result = await Album.findAndCountAll({
+    const result = await Album.unscoped().findAndCountAll({
       where: filter,
       limit: +page_size,
       offset: (page - 1) * page_size,
       order: [["id", "DESC"]],
       include: [{ model: User, as: "author", attributes: ["id", "username"] }],
+      attributes: { exclude: ["updated_at", "deleted_at"] }, // 覆盖 defaultScope，保留 created_at
       distinct: true,
     });
     const ids = result.rows.map((r) => r.id);
@@ -60,10 +63,38 @@ class AlbumDao {
   }
 }
 
-class PhotoDao {
+class PhotoGroupDao {
   static async create(data) {
-    return await Photo.create(data);
+    return await PhotoGroup.create(data);
   }
+  static async update(id, data) {
+    const group = await PhotoGroup.findByPk(id);
+    if (!group) throw new global.errs.NotFound("照片组不存在");
+    return await group.update(data);
+  }
+  static async destroy(id) {
+    const group = await PhotoGroup.findByPk(id);
+    if (!group) throw new global.errs.NotFound("照片组不存在");
+    await Photo.destroy({ where: { group_id: id } });
+    return await group.destroy();
+  }
+  static async findById(id) {
+    const group = await PhotoGroup.findByPk(id, {
+      include: [{ model: Photo, as: "photos", order: [["id", "DESC"]] }],
+    });
+    if (!group) throw new global.errs.NotFound("照片组不存在");
+    return group;
+  }
+  static async listByAlbum(albumId) {
+    return await PhotoGroup.findAll({
+      where: { album_id: albumId },
+      order: [["upload_time", "DESC"], ["id", "DESC"]],
+      include: [{ model: Photo, as: "photos", order: [["id", "DESC"]] }],
+    });
+  }
+}
+
+class PhotoDao {
   static async batchCreate(records) {
     return await Photo.bulkCreate(records);
   }
@@ -76,12 +107,6 @@ class PhotoDao {
     const photo = await Photo.findByPk(id);
     if (!photo) throw new global.errs.NotFound("照片不存在");
     return await photo.destroy();
-  }
-  static async destroyByIds(ids) {
-    return await Photo.destroy({ where: { id: { [Op.in]: ids } } });
-  }
-  static async listByAlbum(albumId) {
-    return await Photo.findAll({ where: { album_id: albumId }, order: [["taken_at", "DESC"], ["id", "DESC"]] });
   }
 }
 
@@ -112,8 +137,8 @@ class AlbumService {
   static async detail(req) {
     const id = req.v.get("path.id");
     const album = await AlbumDao.findById(id);
-    const photos = await PhotoDao.listByAlbum(id);
-    return { ...album.toJSON(), photos };
+    const groups = await PhotoGroupDao.listByAlbum(id);
+    return { ...album.toJSON(), groups };
   }
   static async list(req) {
     const query = req.v.get("query");
@@ -121,46 +146,51 @@ class AlbumService {
   }
 }
 
-class PhotoService {
+class PhotoGroupService {
+  // 创建组 + 批量插入照片（一次请求）
   static async create(req) {
     const body = req.v.get("body");
-    const album = await Album.findByPk(body.album_id);
-    if (!album) throw new global.errs.NotFound("相册不存在");
-    return await PhotoDao.create({
-      album_id: body.album_id,
-      url: body.url,
-      title: body.title || null,
-      taken_at: body.taken_at || null,
-      user_id: req.auth.uid,
-    });
-  }
-
-  // 批量创建：一次请求插入多条记录
-  static async batchCreate(req) {
-    const body = req.v.get("body");
-    const { album_id, urls, title, taken_at } = body;
+    const { album_id, urls, title, upload_time } = body;
     const album = await Album.findByPk(album_id);
     if (!album) throw new global.errs.NotFound("相册不存在");
+
+    const group = await PhotoGroupDao.create({
+      album_id,
+      title: title || null,
+      upload_time: upload_time || new Date(),
+      user_id: req.auth.uid,
+    });
+
     const records = urls.map((url) => ({
+      group_id: group.id,
       album_id,
       url,
       title: title || null,
-      taken_at: taken_at || null,
+      taken_at: null,
       user_id: req.auth.uid,
     }));
-    return await PhotoDao.batchCreate(records);
+    await PhotoDao.batchCreate(records);
+
+    return await PhotoGroupDao.findById(group.id);
   }
 
-  // 批量删除：删除某个拍摄时间组下所有照片
-  static async batchDelete(req) {
+  static async update(req) {
+    const id = req.v.get("path.id");
     const body = req.v.get("body");
-    const { ids } = body;
-    if (!ids || !ids.length) {
-      throw new global.errs.ParametersException("ids 不能为空");
-    }
-    return await PhotoDao.destroyByIds(ids);
+    const data = {};
+    if (body.title !== undefined) data.title = body.title;
+    if (body.upload_time !== undefined) data.upload_time = body.upload_time;
+    return await PhotoGroupDao.update(id, data);
   }
 
+  static async destroy(req) {
+    const id = req.v.get("path.id");
+    await PhotoGroupDao.destroy(id);
+    return { id };
+  }
+}
+
+class PhotoService {
   static async update(req) {
     const id = req.v.get("path.id");
     const body = req.v.get("body");
@@ -176,4 +206,11 @@ class PhotoService {
   }
 }
 
-module.exports = { AlbumDao, PhotoDao, AlbumService, PhotoService };
+module.exports = {
+  AlbumDao,
+  PhotoGroupDao,
+  PhotoDao,
+  AlbumService,
+  PhotoGroupService,
+  PhotoService,
+};
