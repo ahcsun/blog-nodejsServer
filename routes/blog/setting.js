@@ -9,7 +9,7 @@ router.get("/blog/setting/:group", async (req, res) => {
 });
 
 // 保存（登录即可）
-router.put("/blog/setting/:group", auth.m(), async (req, res) => {
+router.put("/blog/setting/:group", auth.hasPermission("site:setting"), async (req, res) => {
   res.success(await SettingService.saveGroup(req.params.group, req.body));
 });
 

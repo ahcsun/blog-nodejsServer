@@ -1,7 +1,9 @@
+const { RoleCode } = require("@lib/enum");
 const { Role } = require("@models/role");
 const { Permission } = require("@models/permission");
 const { RolePermission } = require("@models/rolePermission");
 const { UserRole } = require("@models/userRole");
+const { User } = require("@models/user");
 const { Op } = require("sequelize");
 
 /**
@@ -73,7 +75,9 @@ class RoleDao {
   }
 
   static async replacePermissions(roleId, permissionIds) {
-    await RolePermission.destroy({ where: { role_id: roleId } });
+    // 全局 define.paranoid=true，destroy 默认软删；唯一索引 (role_id, permission_id)
+    // 会让重新分配时报唯一冲突。这里必须 force 真删除。
+    await RolePermission.destroy({ where: { role_id: roleId }, force: true });
     if (permissionIds && permissionIds.length) {
       const records = permissionIds.map((permission_id) => ({
         role_id: roleId,
@@ -92,19 +96,17 @@ class RoleDao {
     return perms.map((p) => p.id);
   }
 
-  // 统计每个角色绑定的用户数
+  // 统计每个角色绑定的用户数：只算未删除且状态正常的用户
   static async countUsersByRole() {
-    const rows = await UserRole.findAll({
-      attributes: [
-        "role_id",
-        [UserRole.sequelize.fn("COUNT", UserRole.sequelize.col("user_id")), "count"],
-      ],
-      group: ["role_id"],
-      raw: true,
-    });
+    const [links, users] = await Promise.all([
+      UserRole.findAll({ attributes: ["role_id", "user_id"], raw: true }),
+      User.findAll({ where: { status: 1 }, attributes: ["id"], raw: true }),
+    ]);
+    const activeIds = new Set(users.map((u) => u.id));
     const map = {};
-    rows.forEach((r) => {
-      map[r.role_id] = parseInt(r.count, 10);
+    links.forEach((link) => {
+      if (!activeIds.has(link.user_id)) return;
+      map[link.role_id] = (map[link.role_id] || 0) + 1;
     });
     return map;
   }
@@ -175,6 +177,13 @@ class RoleService {
   // 更新角色
   static async update(req) {
     const id = req.v.get("path.id");
+    const current = await RoleDao.findById(id);
+    if (!current) {
+      throw new global.errs.NotFound("角色不存在");
+    }
+    if (current.code === RoleCode.SUPER_ADMIN) {
+      throw new global.errs.Forbidden("超级管理员角色不可编辑");
+    }
     const body = req.v.get("body");
     const data = {};
     if (body.name !== undefined) data.name = body.name;
@@ -194,6 +203,13 @@ class RoleService {
   // 删除角色
   static async destroy(req) {
     const id = req.v.get("path.id");
+    const current = await RoleDao.findById(id);
+    if (!current) {
+      throw new global.errs.NotFound("角色不存在");
+    }
+    if (current.code === RoleCode.SUPER_ADMIN) {
+      throw new global.errs.Forbidden("超级管理员角色不可删除");
+    }
     await RoleDao.destroy(id);
     return { id };
   }
@@ -208,6 +224,9 @@ class RoleService {
     }
     if (role.isCategory) {
       throw new global.errs.Forbidden("分类节点不能分配权限");
+    }
+    if (role.code === RoleCode.SUPER_ADMIN) {
+      throw new global.errs.Forbidden("超级管理员权限不可修改");
     }
     let permissionIds = body.permissionIds || [];
     // 如果传的是 code 数组，转成 id

@@ -1,7 +1,12 @@
-const { Op } = require("sequelize");
 const { Permission } = require("@models/permission");
 const { RolePermission } = require("@models/rolePermission");
+const { isSystemPermissionCode } = require("@lib/system-permissions");
 
+/**
+ * 权限目录属于代码级配置：
+ * 路由/中间件直接依赖 permission code，因此后台只允许查看和分配，
+ * 不允许动态新增/修改/删除权限定义。
+ */
 class PermissionDao {
   static async findAll() {
     return await Permission.findAll({
@@ -62,6 +67,7 @@ class PermissionService {
         module: perm.module,
         description: perm.description,
         isCategory: perm.isCategory,
+        isSystem: isSystemPermissionCode(perm.code),
         p_id: perm.p_id,
         children: [],
       });
@@ -126,4 +132,5 @@ class PermissionService {
 module.exports = {
   PermissionDao,
   PermissionService,
+  PermissionService 
 };

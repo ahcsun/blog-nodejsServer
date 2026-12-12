@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const { User } = require("@models/user");
 const { Role } = require("@models/role");
 const { Permission } = require("@models/permission");
+const { isAdminClientRequest } = require("@lib/auth-cookies");
 
 class Auth {
   // 从 Authorization 头提取 token，兼容 Bearer 与旧 Basic
@@ -23,9 +24,23 @@ class Auth {
         /* ignore */
       }
     }
-    // 兜底：也读一下 cookie（迁移期）
-    if (req.cookies && req.cookies.token) {
-      return { token: req.cookies.token, scheme: "cookie" };
+    // 管理端 HttpOnly Cookie（推荐）
+    // cookie-parser 已解析到 req.cookies
+    const cookieMap = req.cookies || {};
+    // 显式管理端请求只认 admin_token，不能回退到前台 auth_token
+    if (isAdminClientRequest(req)) {
+      if (cookieMap.admin_token) {
+        return { token: cookieMap.admin_token, scheme: "admin-cookie", cookies: cookieMap };
+      }
+      return null;
+    }
+    // 前台 Nuxt/普通 Web 的 HttpOnly 登录 Cookie
+    if (cookieMap.auth_token) {
+      return { token: cookieMap.auth_token, scheme: "user-cookie", cookies: cookieMap };
+    }
+    // 兼容旧 cookie
+    if (cookieMap.token) {
+      return { token: cookieMap.token, scheme: "cookie" };
     }
     return null;
   }
@@ -43,7 +58,33 @@ class Auth {
       const errMsg = error.name === "TokenExpiredError" ? "token已过期" : "无效的token";
       throw new global.errs.AuthFailed(errMsg);
     }
+
+    // Cookie 认证必须带 CSRF 双提交 token；Bearer 认证不需要
+    const safeMethods = ["GET", "HEAD", "OPTIONS"];
+    const csrfCookieByScheme = {
+      "admin-cookie": "admin_csrf",
+      "user-cookie": "auth_csrf",
+    };
+    if (csrfCookieByScheme[extracted.scheme] && !safeMethods.includes(req.method.toUpperCase())) {
+      const cookieToken = extracted.cookies?.[csrfCookieByScheme[extracted.scheme]];
+      const headerToken = req.headers["x-csrf-token"];
+      if (!cookieToken || headerToken !== cookieToken) {
+        throw new global.errs.Forbidden("CSRF 校验失败，请刷新页面后重试");
+      }
+    }
     return decode;
+  }
+
+  // 校验账号存在且状态正常
+  async _ensureActiveUser(uid) {
+    const user = await User.findByPk(uid, { attributes: ["id", "status"] });
+    if (!user) {
+      throw new global.errs.AuthFailed("用户不存在");
+    }
+    if (Number(user.status) !== 1) {
+      throw new global.errs.Forbidden("账号已被禁用，请联系管理员");
+    }
+    return user;
   }
 
   // 查用户角色和权限，缓存在 req.auth 上，同一请求只查一次
@@ -72,6 +113,9 @@ class Auth {
     if (!user) {
       throw new global.errs.AuthFailed("用户不存在");
     }
+    if (Number(user.status) !== 1) {
+      throw new global.errs.Forbidden("账号已被禁用，请联系管理员");
+    }
 
     const roles = new Set();
     const permissions = new Set();
@@ -85,11 +129,29 @@ class Auth {
     req.auth.permissions = permissions;
   }
 
+  // 可选登录：有 token 就解析，没有/无效也放行，用于“登录后多返回一个 liked 字段”的公开接口
+  optional() {
+    return async (req, res, next) => {
+      const extracted = this._extractToken(req);
+      if (!extracted || !extracted.token) return next();
+
+      try {
+        const decode = jwt.verify(extracted.token, global.config.security.secretKey);
+        const user = await this._ensureActiveUser(decode.uid);
+        req.auth = { uid: user.id };
+      } catch {
+        // token 过期/无效/账号禁用时仍然按游客处理，不阻断公开接口
+      }
+      next();
+    };
+  }
+
   // 只验证登录
   m() {
     return async (req, res, next) => {
       const decode = this._verifyToken(req);
       req.auth = { uid: decode.uid };
+      await this._ensureActiveUser(req.auth.uid);
       next();
     };
   }

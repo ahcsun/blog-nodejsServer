@@ -60,6 +60,11 @@ Article.init(
       defaultValue: 1,
       comment: "排序编号,默认1,数值越大排越前,相等则自然排序",
     },
+    review_comment: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      comment: "审核意见，仅后台审核时使用",
+    },
     status: {
       type: DataTypes.ENUM("published", "draft", "pending", "reviewing", "rejected"),
       allowNull: false,

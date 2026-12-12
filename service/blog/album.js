@@ -21,7 +21,10 @@ class AlbumDao {
     return await album.destroy();
   }
   static async findById(id) {
-  const album = await Album.findByPk(id, {
+    // unscoped：默认 scope 会排除 created_at，相册详情需要它
+    const album = await Album.unscoped().findByPk(id, {
+      // 和列表统一：unscoped 后显式排除 updated_at/deleted_at，保留 created_at
+      attributes: { exclude: ["updated_at", "deleted_at"] },
       include: [{ model: User, as: "author", attributes: ["id", "username"] }],
     });
     if (!album) throw new global.errs.NotFound("相册不存在");

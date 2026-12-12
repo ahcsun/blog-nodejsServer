@@ -47,6 +47,8 @@ const PERMISSIONS = [
   { id: 5, name: "编辑分类", code: "category:update", module: "category", p_id: 2 },
   { id: 6, name: "删除分类", code: "category:delete", module: "category", p_id: 2 },
 
+  { id: 30, name: "站点设置", code: "site:setting", module: "blog", p_id: 1 },
+
   { id: 7, name: "内容管理", code: null, module: "content", isCategory: true, p_id: 1 },
   { id: 8, name: "查看内容", code: "content:read", module: "content", p_id: 7 },
   { id: 9, name: "创建内容", code: "content:create", module: "content", p_id: 7 },
@@ -61,8 +63,6 @@ const PERMISSIONS = [
   { id: 16, name: "创建用户", code: "user:create", module: "user", p_id: 14 },
   { id: 17, name: "编辑用户", code: "user:update", module: "user", p_id: 14 },
   { id: 18, name: "删除用户", code: "user:delete", module: "user", p_id: 14 },
-  { id: 19, name: "重置密码", code: "user:reset-password", module: "user", p_id: 14 },
-  { id: 20, name: "审核用户", code: "user:approve", module: "user", p_id: 14 },
 
   // ---------- 访问控制 ----------
   { id: 21, name: "访问控制", code: null, module: "access", isCategory: true, p_id: null },
@@ -73,7 +73,6 @@ const PERMISSIONS = [
   // ---------- 系统管理 ----------
   { id: 25, name: "系统管理", code: null, module: "system", isCategory: true, p_id: null },
   { id: 26, name: "系统设置", code: "system:settings", module: "system", p_id: 25 },
-  { id: 27, name: "数据备份", code: "system:backup", module: "system", p_id: 25 },
   { id: 28, name: "查看日志", code: "system:logs", module: "system", p_id: 25 },
   { id: 29, name: "系统监控", code: "system:monitor", module: "system", p_id: 25 },
 
@@ -87,23 +86,23 @@ const PERMISSIONS = [
 // ========== 角色-权限映射，对齐前端 rolePermissions ==========
 const ROLE_PERMISSIONS = {
   4: [
-    "user:read", "user:create", "user:update", "user:delete", "user:reset-password", "user:approve",
+    "user:read", "user:create", "user:update", "user:delete",
     "category:read", "category:create", "category:update", "category:delete",
     "content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review",
     "access:assign", "access:role-manage", "access:permission-config",
-    "system:settings", "system:backup", "system:logs", "system:monitor",
+    "system:settings", "system:logs", "system:monitor", "site:setting",
   ],
   5: ["access:assign", "access:role-manage", "access:permission-config", "system:logs", "system:monitor"],
-  7: ["system:backup", "system:logs", "system:monitor"],
-  8: ["system:backup", "system:logs"],
+  7: ["system:logs", "system:monitor"],
+  8: ["system:logs"],
   9: ["system:logs", "system:monitor"],
   12: ["content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review"],
   13: ["content:read", "content:create", "content:update"],
   14: ["content:read", "content:publish", "content:review"],
-  15: ["user:read", "user:create", "user:update", "user:delete", "user:reset-password", "user:approve"],
-  16: ["user:read", "user:approve"],
-  17: ["content:read"],
-  18: ["content:read"],
+  15: ["user:read", "user:create", "user:update", "user:delete"],
+  16: ["user:read"],
+  17: [],
+  18: [],
 };
 
 /**

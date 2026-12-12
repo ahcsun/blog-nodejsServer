@@ -5,7 +5,7 @@ const { UploadService } = require("@service/upload");
 const auth = new Auth();
 
 // 单文件上传
-router.post("/upload", auth.m(), (req, res, next) => {
+router.post("/upload", auth.hasAnyPermission(["content:create","content:update","category:update","system:settings","site:setting"]), (req, res, next) => {
   uploading.single("file")(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       return res.status(400).send({ code: 10030, msg: "文件最大不能超过5MB", data: null });
@@ -27,7 +27,7 @@ router.post("/upload", auth.m(), (req, res, next) => {
 });
 
 // 批量上传：一次最多 20 个文件
-router.post("/upload/batch", auth.m(), (req, res, next) => {
+router.post("/upload/batch", auth.hasAnyPermission(["content:create","content:update","category:update","system:settings","site:setting"]), (req, res, next) => {
   uploading.array("files", 20)(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       return res.status(400).send({ code: 10030, msg: "文件最大不能超过5MB 或 文件数量超过20", data: null });

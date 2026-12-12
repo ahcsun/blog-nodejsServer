@@ -25,6 +25,7 @@ class ArticleUpdateValidator extends LinValidator {
     this.seo_keyword = [new Rule("isOptional"), new Rule("isLength", "SEO关键字长度1~500", { min: 1, max: 500 })];
     this.img_url = new Rule("isOptional");
     this.content = new Rule("isOptional");
+    this.review_comment = [new Rule("isOptional"), new Rule("isLength", "审核意见不超过500字", { max: 500 })];
     this.tocList = new Rule("isOptional");
     this.sort_order = [new Rule("isOptional"), new Rule("isInt", "排序需要正整数", { min: 1 })];
     this.status = [new Rule("isOptional"), new Rule("isIn", "状态非法", ["published", "draft", "pending", "reviewing", "rejected"])];
@@ -38,9 +39,13 @@ class ArticleListValidator extends LinValidator {
     super();
     this.page = [new Rule("isOptional", "", 1), new Rule("isInt", "page必须是正整数", { min: 1 })];
     this.limit = [new Rule("isOptional", "", 10), new Rule("isInt", "limit必须是正整数", { min: 1, max: 100 })];
+    this.sort = new Rule("isOptional");
     this.status = new Rule("isOptional");
     this.keyword = new Rule("isOptional");
     this.category_id = new Rule("isOptional");
+    // 归档年月过滤
+    this.year = new Rule("isOptional");
+    this.month = new Rule("isOptional");
   }
 }
 

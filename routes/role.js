@@ -17,7 +17,7 @@ const { Auth } = require("@middlewares/auth");
 const auth = new Auth();
 
 // 角色树（登录即可查）
-router.get("/role/tree", auth.m(), async (req, res) => {
+router.get("/role/tree", auth.hasAnyPermission(["access:role-manage","access:assign","user:read"]), async (req, res) => {
   res.success(await RoleService.tree());
 });
 

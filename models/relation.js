@@ -13,6 +13,9 @@ const { Category } = require("./blog/category");
 const { Article } = require("./blog/article");
 const { Comment } = require("./blog/comment");
 
+const { SystemSetting } = require("./system/systemSetting");
+const { OperationLog } = require("./system/operationLog");
+
 const { Album } = require("./blog/album");
 const { Photo } = require("./blog/photo");
 const { PhotoGroup } = require("./blog/photoGroup");

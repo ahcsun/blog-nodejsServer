@@ -42,6 +42,18 @@ router.delete(
 );
 
 /**
+ * 删除自己的评论（登录用户）
+ */
+router.delete(
+  "/comment/own/:id",
+  auth.m(),
+  validate(PositiveIdParamsValidator),
+  async (req, res) => {
+    res.success(await CommentService.destroyOwn(req));
+  },
+);
+
+/**
  * 更新评论状态（需 content:review）
  */
 router.put(
@@ -54,10 +66,11 @@ router.put(
 );
 
 /**
- * 评论列表（公开）
+ * 后台评论列表（需 content:read）
  */
 router.get(
-  "/comment/getData",
+  "/comment/admin/list",
+  auth.hasPermission("content:read"),
   validate(CommentListValidator),
   async (req, res) => {
     const { list, meta } = await CommentService.list(req);
@@ -66,13 +79,52 @@ router.get(
 );
 
 /**
- * 评论详情（公开）
+ * 评论列表（公开）
+ * 匿名只能看 approved；登录用户可看自己的 pending
  */
 router.get(
-  "/comment/detail",
+  "/comment/getData",
+  auth.optional(),
+  validate(CommentListValidator),
+  async (req, res) => {
+    const { list, meta } = await CommentService.listPublic(req);
+    res.page(list, meta);
+  },
+);
+
+/**
+ * 点赞/取消点赞评论（登录）
+ */
+router.post(
+  "/comment/:id/like",
+  auth.m(),
+  validate(PositiveIdParamsValidator),
+  async (req, res) => {
+    res.success(await CommentService.like(req));
+  },
+);
+
+/**
+ * 后台评论详情（需 content:read）
+ */
+router.get(
+  "/comment/admin/detail",
+  auth.hasPermission("content:read"),
   validate(CommentListValidator),
   async (req, res) => {
     res.success(await CommentService.detail(req));
+  },
+);
+
+/**
+ * 评论详情（公开，只返回 approved）
+ */
+router.get(
+  "/comment/detail",
+  auth.optional(),
+  validate(CommentListValidator),
+  async (req, res) => {
+    res.success(await CommentService.detailPublic(req));
   },
 );
 
@@ -81,6 +133,7 @@ router.get(
  */
 router.get(
   "/comment/target/list",
+  auth.optional(),
   validate(CommentListValidator),
   async (req, res) => {
     const data = await CommentService.targetList(req);

@@ -85,6 +85,40 @@ class UpdatePasswordValidator extends LinValidator {
   }
 }
 
+class ForgotPasswordValidator extends LinValidator {
+  constructor() {
+    super();
+    this.email = new Rule("isEmail", "电子邮箱不符合规范，请输入正确的邮箱");
+  }
+}
+
+class ResetPasswordValidator extends LinValidator {
+  constructor() {
+    super();
+    this.email = new Rule("isEmail", "电子邮箱不符合规范，请输入正确的邮箱");
+    this.code = new Rule("matches", "验证码是 6 位数字", /^\d{6}$/);
+    this.newPassword = new Rule(
+      "matches",
+      "新密码8~16位，含字母、数字、特殊字符",
+      /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@$!%*#?&])[A-Za-z\d$@$!%*#?&]{8,16}$/
+    );
+  }
+}
+
+class UpdateProfileValidator extends LinValidator {
+  constructor() {
+    super();
+    this.username = [
+      new Rule("isOptional"),
+      new Rule("isLength", "昵称长度必须在2~16之间", { min: 2, max: 16 }),
+    ];
+    this.email = [
+      new Rule("isOptional"),
+      new Rule("isEmail", "电子邮箱不符合规范"),
+    ];
+  }
+}
+
 class TokenNotEmptyValidator extends LinValidator {
   constructor() {
     super();
@@ -105,6 +139,9 @@ module.exports = {
   UserListValidator,
   UserUpdateValidator,
   UpdatePasswordValidator,
+  UpdateProfileValidator,
+  ForgotPasswordValidator,
+  ResetPasswordValidator,
   TokenNotEmptyValidator,
   PositiveIdParamsValidator,
 };

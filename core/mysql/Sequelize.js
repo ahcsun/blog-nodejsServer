@@ -19,6 +19,7 @@ class SequelizeManager {
    * 初始化数据库：
    * force:重置所有
    * alert:校正现有数据库
+   * create:只创建缺失的表（不改已有表）
    * load:加载数据库表
    */
   async initDb(type) {
@@ -39,6 +40,13 @@ class SequelizeManager {
         //将创建表,如果表已经存在,则将其首先删除
         await this.sequelize.sync({ force: true });
         chalkSUCCESS("初始化数据库所有表完成！");
+        break;
+      case "create":
+        chalkINFO("开始创建缺失的数据表");
+        this.loadAllModel();
+        // sync() 不带 force/alter：只 CREATE TABLE IF NOT EXISTS，已有表不动
+        await this.sequelize.sync();
+        chalkSUCCESS("缺失数据表创建完成");
         break;
       case "alert":
         chalkINFO("开始校正数据库所有表");

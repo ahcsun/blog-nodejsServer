@@ -14,7 +14,6 @@ class CategoryDao {
     });
     return res > 0;
   }
-
   // 创建分类
   static async create({ name, sort_order = 1, p_id = null }) {
     return await Category.create({ name, sort_order, p_id });
@@ -24,7 +23,6 @@ class CategoryDao {
   static async destroy(id) {
     return await Category.destroy({ where: { id } });
   }
-
   // 更新分类
   static async update({ id, name, sort_order, p_id = null }) {
     return await Category.update(
@@ -33,15 +31,11 @@ class CategoryDao {
     );
   }
 
-  // 分类列表（带文章数）
+  // 分类列表（带文章数）：始终返回全部分类，前端按 p_id 建树
   static async list({ name, id } = {}) {
     const allWhere = {};
-    if (name) {
-      allWhere.name = { [Op.like]: `%${name}%` };
-    }
-    if (id) {
-      allWhere.id = id;
-    }
+    if (name) allWhere.name = { [Op.like]: `%${name}%` };
+    if (id) allWhere.id = id;
 
     const categories = await Category.findAll({
       where: allWhere,
