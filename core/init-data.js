@@ -2,10 +2,45 @@
  * @description 种子数据初始化：角色、权限（树形）、角色权限关联
  * @description Seed data: roles, permissions (tree), role-permissions
  */
+const { Menu } = require("@models/menu");
 const { Role } = require("@models/role");
 const { Permission } = require("@models/permission");
 const { RolePermission } = require("@models/rolePermission");
 const { chalkINFO, chalkSUCCESS, chalkERROR } = require("@lib/chalkTip.js");
+
+// ========== 菜单种子 (permissions 配所需权限码，null 表示无需权限) ==========
+const MENUS = [
+  // 顶层
+  { id: 1, p_id: null, name: "项目", url: null, type: 0, icon: "folder", permissions: null, sort: 0 },
+  { id: 2, p_id: null, name: "功能", url: null, type: 0, icon: "puzzle-piece", permissions: null, sort: 0 },
+
+  // 项目 -> 博客管理系统
+  { id: 3, p_id: 1, name: "博客管理系统", url: "/blog", type: 0, icon: "folder-o", permissions: null, sort: 1 },
+
+  { id: 4, p_id: 3, name: "分析概况", url: "/home", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
+  { id: 5, p_id: 3, name: "文章管理", url: null, type: 0, icon: "folder-o", permissions: null, sort: 2 },
+  { id: 6, p_id: 5, name: "文章列表", url: "/article", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
+  { id: 7, p_id: 5, name: "文章分类", url: "/category", type: 0, icon: "file-o", permissions: "category:read", sort: 2 },
+  { id: 8, p_id: 3, name: "评论管理", url: "/comment", type: 0, icon: "file-o", permissions: "content:read", sort: 3 },
+  { id: 9, p_id: 3, name: "相册管理", url: "/album", type: 0, icon: "file-o", permissions: "content:read", sort: 4 },
+
+  { id: 10, p_id: 3, name: "站点设置", url: null, type: 0, icon: "folder-o", permissions: null, sort: 5 },
+  { id: 11, p_id: 10, name: "基础配置", url: "/basic", type: 0, icon: "file-o", permissions: "site:setting", sort: 1 },
+  { id: 12, p_id: 10, name: "关于页面", url: "/about", type: 0, icon: "file-o", permissions: "site:setting", sort: 2 },
+  { id: 13, p_id: 10, name: "页脚配置", url: "/footer", type: 0, icon: "file-o", permissions: "site:setting", sort: 4 },
+
+  // 功能 -> 访问控制
+  { id: 14, p_id: 2, name: "访问控制", url: "/control", type: 0, icon: "folder-o", permissions: null, sort: 0 },
+  { id: 15, p_id: 14, name: "用户管理", url: "/user", type: 0, icon: "file-o", permissions: "user:read", sort: 0 },
+  { id: 16, p_id: 14, name: "角色管理", url: "/role", type: 0, icon: "file-o", permissions: "access:role-manage", sort: 0 },
+  { id: 17, p_id: 14, name: "权限管理", url: "/permission", type: 0, icon: "file-o", permissions: "access:permission-config", sort: 0 },
+
+  // 功能 -> 内嵌网页（外链，无需权限）
+  { id: 18, p_id: 2, name: "内嵌网页", url: "/iframe", type: 0, icon: "globe", permissions: null, sort: 0 },
+  { id: 19, p_id: 18, name: "国家统计局", url: "http://www.stats.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
+  { id: 20, p_id: 18, name: "中国裁判文书网", url: "https://wenshu.court.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
+  { id: 21, p_id: 18, name: "银保监会", url: "http://www.cbirc.gov.cn/cn/view/pages/index/index.html", type: 0, icon: "file-o", permissions: null, sort: 0 },
+];
 
 // ========== 角色种子（id 显式 1~18，对齐前端 rolePermissions 的 key）==========
 const ROLES = [
@@ -111,6 +146,16 @@ const ROLE_PERMISSIONS = {
  */
 async function initSeedData() {
   try {
+    // 菜单
+    const menuCount = await Menu.count();
+    if (menuCount === 0) {
+      chalkINFO("开始初始化菜单种子数据...");
+      await Menu.bulkCreate(MENUS, { validate: true });
+      chalkSUCCESS(`菜单种子数据初始化完成，共 ${MENUS.length} 条`);
+    } else {
+      chalkINFO(`menus 表已有 ${menuCount} 条数据，跳过菜单种子`);
+    }
+
     // 角色
     const roleCount = await Role.count();
     if (roleCount === 0) {
@@ -156,11 +201,13 @@ async function initSeedData() {
     }
 
     // 显式指定 id 插入后，同步 AUTO_INCREMENT，避免后续新增主键冲突
+    const maxMenuId = Math.max(...MENUS.map((m) => m.id));
     const maxRoleId = Math.max(...ROLES.map((r) => r.id));
     const maxPermId = Math.max(...PERMISSIONS.map((p) => p.id));
+    await Menu.sequelize.query(`ALTER TABLE menus AUTO_INCREMENT = ${maxMenuId + 1}`);
     await Role.sequelize.query(`ALTER TABLE roles AUTO_INCREMENT = ${maxRoleId + 1}`);
     await Permission.sequelize.query(`ALTER TABLE permissions AUTO_INCREMENT = ${maxPermId + 1}`);
-    chalkSUCCESS(`AUTO_INCREMENT 已同步：roles=${maxRoleId + 1}, permissions=${maxPermId + 1}`);
+    chalkSUCCESS(`AUTO_INCREMENT 已同步：menus=${maxMenuId + 1}, roles=${maxRoleId + 1}, permissions=${maxPermId + 1}`);
   } catch (error) {
     chalkERROR(`种子数据初始化失败: ${error.message}`);
     throw error;

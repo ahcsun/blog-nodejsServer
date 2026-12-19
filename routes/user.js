@@ -32,11 +32,7 @@ router.post("/user/register", validate(RegisterValidator), async (req, res) => {
   if (!verifyCaptcha(captchaId, captchaCode)) {
     throw new global.errs.ParametersException("验证码错误或已过期");
   }
-  const ttlSeconds = await SystemSettingService.getSessionTimeoutSeconds();
-  const data = await UserService.register(req, ttlSeconds);
-  // 当前项目没有原生 App；手机浏览器访问 Nuxt 与桌面浏览器使用同一套 HttpOnly Cookie
-  setUserCookies(res, data.token, ttlSeconds * 1000);
-  res.success({ success: "注册成功" });
+  res.success(await UserService.register(req, await SystemSettingService.getSessionTimeoutSeconds()));
 });
 
 // 图形验证码（管理端登录使用）
@@ -58,12 +54,8 @@ router.post("/user/login", validate(UserLoginValidator), async (req, res) => {
   const data = await UserService.login(req, { requireAdmin: isAdminClient, expiresIn: ttlSeconds, });
 
   // 同一个登录接口，只决定写哪种 Cookie；用户信息统一由 /userInfo 获取
-  if (isAdminClient) {
-    setAdminCookies(res, data.token, ttlSeconds * 1000);
-  } else {
-    setUserCookies(res, data.token, ttlSeconds * 1000);
-  }
-  res.success({ success: "登录成功" });
+  isAdminClient ? setAdminCookies(res, data.token, ttlSeconds * 1000) : setUserCookies(res, data.token, ttlSeconds * 1000);
+  res.success("登录成功");
 });
 
 // 忘记密码：生成 6 位验证码（无邮件服务时打印到后端控制台，开发环境同时返回 devCode）
@@ -87,12 +79,8 @@ router.post(
 // 注销
 router.post("/user/logout", auth.m(), async (req, res) => {
   // 两种会话独立注销，避免管理端退出把前台 auth_token 一起清掉
-  if (isAdminClientRequest(req)) {
-    clearAdminCookies(res);
-  } else {
-    clearUserCookies(res);
-  }
-  res.success({ success: "已注销" });
+  isAdminClientRequest(req) ? clearAdminCookies(res) : clearUserCookies(res);
+  res.success("已注销");
 });
 
 // 获取用户信息
