@@ -9,7 +9,7 @@ const { Auth } = require("@middlewares/auth");
 const auth = new Auth();
 
 // 获取当前登录用户的路由菜单（已按权限过滤）
-router.get("/menu/getData", auth.m(), async (req, res) => {
+router.get("/menu", auth.m(), async (req, res) => {
   res.success(await MenuService.getMenu(req));
 });
 
