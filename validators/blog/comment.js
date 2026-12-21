@@ -44,7 +44,7 @@ class CommentListValidator extends LinValidator {
     this.status = new Rule("isOptional");
     this.content = new Rule("isOptional");
     this.id = new Rule("isOptional");
-    this.is_replay = new Rule("isOptional");
+    this.is_reply = new Rule("isOptional");
     this.is_article = new Rule("isOptional");
     this.is_user = new Rule("isOptional");
   }

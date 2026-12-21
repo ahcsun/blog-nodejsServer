@@ -58,7 +58,7 @@ class CommentDao {
       status,
       content,
       id,
-      is_replay = 0,
+      is_reply = 0,
       is_article = 0,
       is_user = 0,
     } = params;
@@ -79,7 +79,7 @@ class CommentDao {
     });
 
     let rows = comment.rows;
-    if (parseInt(is_replay, 10) === 1) rows = await CommentDao._handleReply(rows);
+    if (parseInt(is_reply, 10) === 1) rows = await CommentDao._handleReply(rows);
     if (parseInt(is_article, 10) === 1) rows = await CommentDao._handleArticle(rows);
     if (parseInt(is_user, 10) === 1) rows = await CommentDao._handleUser(rows);
 
@@ -109,7 +109,7 @@ class CommentDao {
     const {
       article_id = 0,
       user_id = 0,
-      is_replay = 0,
+      is_reply = 0,
       is_article = 0,
       is_user = 0,
       page_size = 10,
@@ -131,7 +131,7 @@ class CommentDao {
     });
 
     let rows = comment.rows;
-    if (parseInt(is_replay, 10) === 1) rows = await CommentDao._handleReply(rows);
+    if (parseInt(is_reply, 10) === 1) rows = await CommentDao._handleReply(rows);
     if (parseInt(is_article, 10) === 1) rows = await CommentDao._handleArticle(rows);
     if (parseInt(is_user, 10) === 1) rows = await CommentDao._handleUser(rows);
 
