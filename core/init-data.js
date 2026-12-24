@@ -133,7 +133,7 @@ const ROLE_PERMISSIONS = {
   9: ["system:logs", "system:monitor"],
   12: ["content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review"],
   13: ["content:read", "content:create", "content:update"],
-  14: ["content:read", "content:publish", "content:review"],
+  14: ["content:read", "content:review"],
   15: ["user:read", "user:create", "user:update", "user:delete"],
   16: ["user:read"],
   17: [],

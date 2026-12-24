@@ -7,6 +7,9 @@ const { Comment } = require("@models/blog/comment");
 const { User } = require("@models/user");
 const { transferByTocList } = require("@lib/utils");
 
+// 全视角角色：博客内容管理角色，能查看所有作者的文章（列表、详情）。
+const FULL_VIEW_ROLES = ["super_admin", "content_manager", "content_reviewer"];
+
 /**
  * 数据访问层：文章 CRUD
  */
@@ -105,9 +108,13 @@ class ArticleDao {
       year,
       month,
       sort = "latest", // latest：按创建时间；recommend：按推荐权重
+      user_id, // 数据范围过滤：非全视角角色 adminList 会传，只查自己的文章
     } = params;
 
     const articleFilter = {};
+    // 数据范围过滤：传入 user_id 时只查该作者的文章
+    if (user_id) articleFilter.user_id = user_id;
+
     // 分类过滤：传任意层级分类 id，都查出「该分类 + 所有后代分类」下的文章
     if (category_id) {
       const categoryIds = await ArticleDao.categoryTreeIds(category_id);
@@ -271,53 +278,162 @@ class ArticleDao {
  */
 class ArticleService {
   /**
-   * 状态流转权限校验：
-   * - 发布/下架：content:publish
-   * - 送审/驳回/审核中：content:review
-   * 只改内容、不改状态时不需要这些权限。
+   * 是否全视角角色：能查看所有作者的文章（列表、详情）。
+   * 前提：req.auth.roles 已由 auth 中间件加载（adminList / adminDetail 用 hasPermission 中间件，已加载）。
    */
-  static _ensureStatusPermission(req, fromStatus, toStatus) {
+  static _isFullView(req) {
+    const roles = req.auth?.roles || new Set();
+    return FULL_VIEW_ROLES.some((code) => roles.has(code));
+  }
+
+  /**
+   * 状态流转权限校验：
+   * 每个合法流转单独判断「来源状态 + 目标状态 + 权限码 + 归属」，未覆盖的流转一律拒绝。
+   *
+   * 合法流转表（唯一合法流程，跳过中间状态的流转非法）：
+   * - draft → pending      : content:create 或 content:update，必须本人（提交审核）
+   * - rejected → pending   : content:create 或 content:update，必须本人（重新提交审核）
+   * - pending → draft      : content:update，必须本人（撤回）
+   * - reviewing → draft    : content:update，必须本人（撤回）
+   * - published → draft    : content:publish，不限本人（下架）
+   * - pending → reviewing  : content:review，不限本人（开始审核）
+   * - reviewing → published: content:review，不限本人（审核通过）
+   * - reviewing → rejected : content:review，不限本人（审核驳回）
+   * - draft → published    : content:publish，不限本人（直接发布）
+   * - pending → published  : content:publish，不限本人（直接发布）
+   *
+   * 非法流转举例（一律 403 "不允许的状态流转"）：
+   * - draft → reviewing（跳过 pending）
+   * - draft → rejected（草稿被驳回无意义）
+   * - pending → rejected（跳过 reviewing）
+   * - published → pending / reviewing（已发布不能回到中间状态）
+   * - rejected → draft / reviewing / published（驳回只能重新提交审核）
+   *
+   * 说明：
+   * - content:review 和 content:publish 是两个独立权限，不能互相兜底。
+   * - 提交/撤回 语义是作者处理自己的稿子，必须本人操作。
+   */
+  static _ensureStatusPermission(req, current, toStatus) {
+    const fromStatus = current.status;
     if (!toStatus || toStatus === fromStatus) return;
 
     const permissions = req.auth?.permissions || new Set();
     const allowed = (code) => permissions.has(code);
+    const isOwner = Number(current.user_id) === Number(req.auth.uid);
 
-    if (toStatus === "published" && !allowed("content:publish")) {
-      throw new global.errs.Forbidden("没有发布文章的权限");
+    // 提交审核：draft / rejected → pending（本人，create 或 update）
+    if (toStatus === "pending") {
+      if (!["draft", "rejected"].includes(fromStatus)) {
+        throw new global.errs.Forbidden("不允许的状态流转");
+      }
+      if (!allowed("content:create") && !allowed("content:update")) {
+        throw new global.errs.Forbidden("没有提交文章的权限");
+      }
+      if (!isOwner) {
+        throw new global.errs.Forbidden("只能提交自己的文章");
+      }
+      return;
     }
-    if (toStatus === "reviewing" || toStatus === "rejected") {
+
+    // 撤回 / 下架：pending / reviewing / published → draft
+    // 前两个是作者撤回（content:update + 本人），published 是发布者下架（content:publish，不限本人）
+    if (toStatus === "draft") {
+      if (["pending", "reviewing"].includes(fromStatus)) {
+        if (!allowed("content:update")) {
+          throw new global.errs.Forbidden("没有撤回文章的权限");
+        }
+        if (!isOwner) {
+          throw new global.errs.Forbidden("只能撤回自己的文章");
+        }
+        return;
+      }
+      if (fromStatus === "published") {
+        if (!allowed("content:publish")) {
+          throw new global.errs.Forbidden("没有下架文章的权限");
+        }
+        return;
+      }
+      throw new global.errs.Forbidden("不允许的状态流转");
+    }
+
+    // 开始审核：pending → reviewing（review）
+    if (fromStatus === "pending" && toStatus === "reviewing") {
       if (!allowed("content:review")) {
         throw new global.errs.Forbidden("没有审核文章的权限");
       }
+      return;
     }
-    // 已发布文章下架，也属于发布权限
-    if (fromStatus === "published" && toStatus !== "published" && !allowed("content:publish")) {
-      throw new global.errs.Forbidden("没有下架文章的权限");
+
+    // 审核通过：reviewing → published（review）
+    if (fromStatus === "reviewing" && toStatus === "published") {
+      if (!allowed("content:review")) {
+        throw new global.errs.Forbidden("没有审核文章的权限");
+      }
+      return;
     }
+
+    // 审核驳回：reviewing → rejected（review）
+    if (fromStatus === "reviewing" && toStatus === "rejected") {
+      if (!allowed("content:review")) {
+        throw new global.errs.Forbidden("没有审核文章的权限");
+      }
+      return;
+    }
+
+    // 直接发布：draft / pending → published（publish）
+    if (toStatus === "published") {
+      if (!["draft", "pending"].includes(fromStatus)) {
+        throw new global.errs.Forbidden("不允许的状态流转");
+      }
+      if (!allowed("content:publish")) {
+        throw new global.errs.Forbidden("没有发布文章的权限");
+      }
+      return;
+    }
+
+    // 未覆盖的流转：拒绝
+    throw new global.errs.Forbidden("不允许的状态流转");
   }
 
   /**
-   * 内容字段权限校验：
-   * 只改状态（审核/发布）时允许 content:publish/content:review；
-   * 一旦修改标题/正文等字段，必须 content:update。
+   * 内容字段权限 + owner 检查 + 审核意见权限检查：
+   * - 只改状态（审核/发布）时不走这里（走 _ensureStatusPermission）
+   * - 修改标题/正文等内容字段时：必须 content:update，并且只能改自己的文章
+   * - 修改 review_comment（审核意见）时：必须 content:review，不限 owner
    */
-  static _ensureContentPermission(req, body) {
+  static _ensureContentPermission(req, current, body) {
     const editFields = [
       "title", "description", "img_url", "seo_keyword",
       "comment_switch", "sort_order", "category_id", "content", "tocList",
     ];
     const needUpdate = editFields.some((field) => body[field] !== undefined);
+    const permissions = req.auth?.permissions || new Set();
+
+    if (body.review_comment !== undefined && !permissions.has("content:review")) {
+      throw new global.errs.Forbidden("没有填写审核意见的权限");
+    }
+
     if (!needUpdate) return;
 
-    const permissions = req.auth?.permissions || new Set();
     if (!permissions.has("content:update")) {
       throw new global.errs.Forbidden("没有编辑文章的权限");
+    }
+    
+    if (Number(current.user_id) !== Number(req.auth.uid)) {
+      throw new global.errs.Forbidden("只能编辑自己的文章");
     }
   }
 
   // 创建文章
   static async create(req) {
     const body = req.v.get("body");
+    const status = body.status || "draft";
+
+    // 用 _ensureStatusPermission 统一校验状态流转：
+    // 创建时相当于 status = "draft"（新文章初始草稿），user_id 是当前用户
+    // 合法：draft → draft / pending / published
+    // 非法：draft → reviewing / rejected（会被拒）
+    this._ensureStatusPermission(req, { status: "draft", user_id: req.auth.uid }, status);
 
     const category = await Category.findByPk(body.category_id);
     if (!category) {
@@ -327,15 +443,13 @@ class ArticleService {
       throw new global.errs.Existing("文章标题已存在");
     }
 
-    this._ensureStatusPermission(req, "draft", body.status || "draft");
-
     return await ArticleDao.create({
       user_id: req.auth.uid,
       title: body.title,
       description: body.description,
       img_url: body.img_url || null,
       seo_keyword: body.seo_keyword,
-      status: body.status || "draft",
+      status,
       comment_switch: body.comment_switch !== undefined ? body.comment_switch : 1,
       sort_order: body.sort_order || 1,
       category_id: body.category_id,
@@ -344,11 +458,15 @@ class ArticleService {
     });
   }
 
-  // 删除文章
+  // 删除文章：纯权限（路由 content:delete），任何人的文章都能删
   static async destroy(req) {
     const id = req.v.get("body.id");
-    if (!(await ArticleDao.findById(id))) {
+    const article = await ArticleDao.findById(id);
+    if (!article) {
       throw new global.errs.NotFound("没有找到相关文章");
+    }
+    if (!["draft", "rejected"].includes(article.status)) {
+      throw new global.errs.Forbidden("只能删除草稿或已驳回的文章");
     }
     await ArticleDao.destroy(id);
     return { id };
@@ -373,11 +491,11 @@ class ArticleService {
       throw new global.errs.Existing("文章标题已存在");
     }
 
-    // 字段权限 + 状态流转权限
-    this._ensureContentPermission(req, body);
-    this._ensureStatusPermission(req, current.status, body.status);
+    // 字段权限 + owner 检查 + 状态流转权限
+    this._ensureContentPermission(req, current, body);
+    this._ensureStatusPermission(req, current, body.status);
 
-    const data = { user_id: req.auth.uid };
+    const data = {};
     if (body.title !== undefined) data.title = body.title;
     if (body.description !== undefined) data.description = body.description;
     if (body.img_url !== undefined) data.img_url = body.img_url;
@@ -402,15 +520,18 @@ class ArticleService {
     return await ArticleDao.detail(id);
   }
 
-  // 列表
   // 公开列表：无论请求传什么 status，都只返回已发布
   static async list(req) {
     return await ArticleDao.list(req.v.get("query"), { publicOnly: true });
   }
 
-  // 后台列表：需要 content:read，允许查草稿/待审核
+  // 后台列表：需要 content:read，非全视角角色强制只查自己的文章
   static async adminList(req) {
-    return await ArticleDao.list(req.v.get("query"), { publicOnly: false });
+    const query = { ...req.v.get("query") };
+    if (!this._isFullView(req)) {
+      query.user_id = req.auth.uid;
+    }
+    return await ArticleDao.list(query, { publicOnly: false });
   }
 
   // 公开详情：未发布一律 404
@@ -421,9 +542,13 @@ class ArticleService {
     return article;
   }
 
-  // 后台详情：需要 content:read，允许查任意状态
+  // 后台详情：需要 content:read，非全视角角色访问别人的文章返回 404
   static async adminDetail(req) {
-    return await ArticleDao.detail(req.v.get("query.id"));
+    const article = await ArticleDao.detail(req.v.get("query.id"));
+    if (!this._isFullView(req) && Number(article.user_id) !== Number(req.auth.uid)) {
+      throw new global.errs.NotFound("没有找到相关文章");
+    }
+    return article;
   }
 
   // 点赞/取消点赞文章（登录用户）
