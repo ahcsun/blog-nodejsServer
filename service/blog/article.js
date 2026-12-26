@@ -7,9 +7,6 @@ const { Comment } = require("@models/blog/comment");
 const { User } = require("@models/user");
 const { transferByTocList } = require("@lib/utils");
 
-// 全视角角色：博客内容管理角色，能查看所有作者的文章（列表、详情）。
-const FULL_VIEW_ROLES = ["super_admin", "content_manager", "content_reviewer"];
-
 /**
  * 数据访问层：文章 CRUD
  */
@@ -33,8 +30,6 @@ class ArticleDao {
     return await Article.destroy({ where: { id } });
   }
 
-  // 用实例 update 而不是 Article.update 静态方法：
-  // 静态批量更新不会触发 beforeUpdate 钩子，published_at 就不会自动写入
   static async update(id, data) {
     const article = await Article.findByPk(id);
     if (!article) {
@@ -279,11 +274,10 @@ class ArticleDao {
 class ArticleService {
   /**
    * 是否全视角角色：能查看所有作者的文章（列表、详情）。
-   * 前提：req.auth.roles 已由 auth 中间件加载（adminList / adminDetail 用 hasPermission 中间件，已加载）。
    */
   static _isFullView(req) {
-    const roles = req.auth?.roles || new Set();
-    return FULL_VIEW_ROLES.some((code) => roles.has(code));
+    const permissions = req.auth?.permissions || new Set();
+    return permissions.has("content:read-all");
   }
 
   /**
@@ -455,10 +449,11 @@ class ArticleService {
       category_id: body.category_id,
       content: body.content,
       toc: JSON.stringify(transferByTocList(body.tocList || [])),
+      published_at: status === "published" ? new Date() : null,
     });
   }
 
-  // 删除文章：纯权限（路由 content:delete），任何人的文章都能删
+  // 删除文章：纯权限（路由 content:delete），且只能删草稿或已驳回的文章
   static async destroy(req) {
     const id = req.v.get("body.id");
     const article = await ArticleDao.findById(id);

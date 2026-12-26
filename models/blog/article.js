@@ -114,27 +114,6 @@ Article.init(
         comment: "加速按状态和发布时间查询文章列表",
       },
     ],
-    // 全文索引不能在 Sequelize 中直接定义，通常需要在迁移文件中用 raw SQL 创建
-    hooks: {
-      beforeCreate: (article) => {
-        if (!article.published_at && article.status === 'published') {
-          article.published_at = new Date();
-        }
-      },
-      beforeUpdate: (article, options) => {
-        // 自动设置发布时间逻辑
-        if (!article.published_at && article.previous('status') !== 'published' && article.status === "published") {
-          article.published_at = new Date();
-        }
-        // 通常不建议在状态变更时清空发布时间，因为：
-        // 1. 发布时间是历史记录，应该保留
-        // 2. 可能会影响定时发布功能
-        // 如果需要非发布状态清空发布时间，则取消注释下面的代码
-        // if (article.status !== "published") {
-        //   article.published_at = null;
-        // }
-      },
-    },
   }
 );
 
