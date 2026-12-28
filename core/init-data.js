@@ -72,7 +72,7 @@ const ROLES = [
 ];
 
 // ========== 权限种子（树形，支撑多子系统）==========
-// id 规划：1~19 博客系统，20~ 预留 CMS 等新系统
+// id 连续 1~29，按模块排序：博客系统 1~15、用户管理 16~20、访问控制 21~24、系统管理 25~29 预留 CMS 等新系统
 const PERMISSIONS = [
   // ---------- 博客管理系统 ----------
   { id: 1, name: "博客管理系统", code: null, module: "blog", isCategory: true, p_id: null },
@@ -82,22 +82,23 @@ const PERMISSIONS = [
   { id: 5, name: "编辑分类", code: "category:update", module: "category", p_id: 2 },
   { id: 6, name: "删除分类", code: "category:delete", module: "category", p_id: 2 },
 
-  { id: 30, name: "站点设置", code: "site:setting", module: "blog", p_id: 1 },
+  { id: 7, name: "站点设置", code: "site:setting", module: "blog", p_id: 1 },
 
-  { id: 7, name: "内容管理", code: null, module: "content", isCategory: true, p_id: 1 },
-  { id: 8, name: "查看内容", code: "content:read", module: "content", p_id: 7 },
-  { id: 9, name: "创建内容", code: "content:create", module: "content", p_id: 7 },
-  { id: 10, name: "编辑内容", code: "content:update", module: "content", p_id: 7 },
-  { id: 11, name: "发布内容", code: "content:publish", module: "content", p_id: 7 },
-  { id: 12, name: "删除内容", code: "content:delete", module: "content", p_id: 7 },
-  { id: 13, name: "审核内容", code: "content:review", module: "content", p_id: 7 },
+  { id: 8, name: "内容管理", code: null, module: "content", isCategory: true, p_id: 1 },
+  { id: 9, name: "内容总览", code: "content:read-all", module: "content", p_id: 8 },
+  { id: 10, name: "查看内容", code: "content:read", module: "content", p_id: 8 },
+  { id: 11, name: "创建内容", code: "content:create", module: "content", p_id: 8 },
+  { id: 12, name: "编辑内容", code: "content:update", module: "content", p_id: 8 },
+  { id: 13, name: "发布内容", code: "content:publish", module: "content", p_id: 8 },
+  { id: 14, name: "删除内容", code: "content:delete", module: "content", p_id: 8 },
+  { id: 15, name: "审核内容", code: "content:review", module: "content", p_id: 8 },
 
   // ---------- 用户管理 ----------
-  { id: 14, name: "用户管理", code: null, module: "user", isCategory: true, p_id: null },
-  { id: 15, name: "查看用户", code: "user:read", module: "user", p_id: 14 },
-  { id: 16, name: "创建用户", code: "user:create", module: "user", p_id: 14 },
-  { id: 17, name: "编辑用户", code: "user:update", module: "user", p_id: 14 },
-  { id: 18, name: "删除用户", code: "user:delete", module: "user", p_id: 14 },
+  { id: 16, name: "用户管理", code: null, module: "user", isCategory: true, p_id: null },
+  { id: 17, name: "查看用户", code: "user:read", module: "user", p_id: 16 },
+  { id: 18, name: "创建用户", code: "user:create", module: "user", p_id: 16 },
+  { id: 19, name: "编辑用户", code: "user:update", module: "user", p_id: 16 },
+  { id: 20, name: "删除用户", code: "user:delete", module: "user", p_id: 16 },
 
   // ---------- 访问控制 ----------
   { id: 21, name: "访问控制", code: null, module: "access", isCategory: true, p_id: null },
@@ -108,8 +109,9 @@ const PERMISSIONS = [
   // ---------- 系统管理 ----------
   { id: 25, name: "系统管理", code: null, module: "system", isCategory: true, p_id: null },
   { id: 26, name: "系统设置", code: "system:settings", module: "system", p_id: 25 },
-  { id: 28, name: "查看日志", code: "system:logs", module: "system", p_id: 25 },
-  { id: 29, name: "系统监控", code: "system:monitor", module: "system", p_id: 25 },
+  { id: 27, name: "查看日志", code: "system:logs", module: "system", p_id: 25 },
+  { id: 28, name: "系统监控", code: "system:monitor", module: "system", p_id: 25 },
+  { id: 29, name: "数据备份", code: "system:db-backup", module: "system", p_id: 25 },
 
   // ---------- CMS 管理（预留，后续扩展）----------
   // { id: 30, name: "CMS管理", code: null, module: "cms", isCategory: true, p_id: null },
@@ -123,17 +125,17 @@ const ROLE_PERMISSIONS = {
   4: [
     "user:read", "user:create", "user:update", "user:delete",
     "category:read", "category:create", "category:update", "category:delete",
-    "content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review",
+    "content:read-all", "content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review",
     "access:assign", "access:role-manage", "access:permission-config",
-    "system:settings", "system:logs", "system:monitor", "site:setting",
+    "system:settings", "system:logs", "system:monitor", "system:db-backup", "site:setting",
   ],
   5: ["access:assign", "access:role-manage", "access:permission-config", "system:logs", "system:monitor"],
   7: ["system:logs", "system:monitor"],
-  8: ["system:logs"],
-  9: ["system:logs", "system:monitor"],
-  12: ["content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review"],
-  13: ["content:read", "content:create", "content:update"],
-  14: ["content:read", "content:review"],
+  8: ["system:logs", "system:monitor", "system:db-backup"],
+  9: ["system:monitor"],
+  12: ["content:read-all", "content:read", "content:create", "content:update", "content:publish", "content:delete", "content:review"],
+  13: ["content:read", "content:create", "content:update", "content:delete"],
+  14: ["content:read-all", "content:read", "content:review"],
   15: ["user:read", "user:create", "user:update", "user:delete"],
   16: ["user:read"],
   17: [],
