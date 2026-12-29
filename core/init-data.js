@@ -10,36 +10,33 @@ const { chalkINFO, chalkSUCCESS, chalkERROR } = require("@lib/chalkTip.js");
 
 // ========== 菜单种子 (permissions 配所需权限码，null 表示无需权限) ==========
 const MENUS = [
-  // 顶层
-  { id: 1, p_id: null, name: "项目", url: null, type: 0, icon: "folder", permissions: null, sort: 0 },
-  { id: 2, p_id: null, name: "功能", url: null, type: 0, icon: "puzzle-piece", permissions: null, sort: 0 },
-
-  // 项目 -> 博客管理系统
-  { id: 3, p_id: 1, name: "博客管理系统", url: "/blog", type: 0, icon: "folder-o", permissions: null, sort: 1 },
-
-  { id: 4, p_id: 3, name: "分析概况", url: "/home", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
-  { id: 5, p_id: 3, name: "文章管理", url: null, type: 0, icon: "folder-o", permissions: null, sort: 2 },
-  { id: 6, p_id: 5, name: "文章列表", url: "/article", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
-  { id: 7, p_id: 5, name: "文章分类", url: "/category", type: 0, icon: "file-o", permissions: "category:read", sort: 2 },
-  { id: 8, p_id: 3, name: "评论管理", url: "/comment", type: 0, icon: "file-o", permissions: "content:read", sort: 3 },
-  { id: 9, p_id: 3, name: "相册管理", url: "/album", type: 0, icon: "file-o", permissions: "content:read", sort: 4 },
-
-  { id: 10, p_id: 3, name: "站点设置", url: null, type: 0, icon: "folder-o", permissions: null, sort: 5 },
-  { id: 11, p_id: 10, name: "基础配置", url: "/basic", type: 0, icon: "file-o", permissions: "site:setting", sort: 1 },
-  { id: 12, p_id: 10, name: "关于页面", url: "/about", type: 0, icon: "file-o", permissions: "site:setting", sort: 2 },
-  { id: 13, p_id: 10, name: "页脚配置", url: "/footer", type: 0, icon: "file-o", permissions: "site:setting", sort: 4 },
-
+  // 顶层：功能
+  { id: 1, p_id: null, name: "功能", url: null, type: 0, icon: "puzzle-piece", permissions: null, sort: 0 },
   // 功能 -> 访问控制
-  { id: 14, p_id: 2, name: "访问控制", url: "/control", type: 0, icon: "folder-o", permissions: null, sort: 0 },
-  { id: 15, p_id: 14, name: "用户管理", url: "/user", type: 0, icon: "file-o", permissions: "user:read", sort: 0 },
-  { id: 16, p_id: 14, name: "角色管理", url: "/role", type: 0, icon: "file-o", permissions: "access:role-manage", sort: 0 },
-  { id: 17, p_id: 14, name: "权限管理", url: "/permission", type: 0, icon: "file-o", permissions: "access:permission-config", sort: 0 },
-
+  { id: 2, p_id: 1, name: "访问控制", url: "/control", type: 0, icon: "folder-o", permissions: null, sort: 0 },
+  { id: 3, p_id: 2, name: "用户管理", url: "/user", type: 0, icon: "file-o", permissions: "user:read", sort: 0 },
+  { id: 4, p_id: 2, name: "角色管理", url: "/role", type: 0, icon: "file-o", permissions: "access:role-manage", sort: 0 },
+  { id: 5, p_id: 2, name: "权限管理", url: "/permission", type: 0, icon: "file-o", permissions: "access:permission-config", sort: 0 },
   // 功能 -> 内嵌网页（外链，无需权限）
-  { id: 18, p_id: 2, name: "内嵌网页", url: "/iframe", type: 0, icon: "globe", permissions: null, sort: 0 },
-  { id: 19, p_id: 18, name: "国家统计局", url: "http://www.stats.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
-  { id: 20, p_id: 18, name: "中国裁判文书网", url: "https://wenshu.court.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
-  { id: 21, p_id: 18, name: "银保监会", url: "http://www.cbirc.gov.cn/cn/view/pages/index/index.html", type: 0, icon: "file-o", permissions: null, sort: 0 },
+  { id: 6, p_id: 1, name: "内嵌网页", url: "/iframe", type: 0, icon: "globe", permissions: null, sort: 0 },
+  { id: 7, p_id: 6, name: "国家统计局", url: "http://www.stats.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
+  { id: 8, p_id: 6, name: "中国裁判文书网", url: "https://wenshu.court.gov.cn/", type: 0, icon: "file-o", permissions: null, sort: 0 },
+  { id: 9, p_id: 6, name: "银保监会", url: "http://www.cbirc.gov.cn/cn/view/pages/index/index.html", type: 0, icon: "file-o", permissions: null, sort: 0 },
+
+  // 顶层：项目
+  { id: 10, p_id: null, name: "项目", url: null, type: 0, icon: "folder", permissions: null, sort: 0 },
+  // 项目 -> 博客管理系统
+  { id: 11, p_id: 10, name: "博客管理系统", url: "/blog", type: 0, icon: "folder-o", permissions: null, sort: 1 },
+  { id: 12, p_id: 11, name: "分析概况", url: "/home", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
+  { id: 13, p_id: 11, name: "文章管理", url: null, type: 0, icon: "folder-o", permissions: null, sort: 2 },
+  { id: 14, p_id: 13, name: "文章列表", url: "/article", type: 0, icon: "file-o", permissions: "content:read", sort: 1 },
+  { id: 15, p_id: 13, name: "文章分类", url: "/category", type: 0, icon: "file-o", permissions: "category:read", sort: 2 },
+  { id: 16, p_id: 11, name: "评论管理", url: "/comment", type: 0, icon: "file-o", permissions: "content:read", sort: 3 },
+  { id: 17, p_id: 11, name: "相册管理", url: "/album", type: 0, icon: "file-o", permissions: "content:read", sort: 4 },
+  { id: 18, p_id: 11, name: "站点设置", url: null, type: 0, icon: "folder-o", permissions: null, sort: 5 },
+  { id: 19, p_id: 18, name: "基础配置", url: "/basic", type: 0, icon: "file-o", permissions: "site:setting", sort: 1 },
+  { id: 20, p_id: 18, name: "关于页面", url: "/about", type: 0, icon: "file-o", permissions: "site:setting", sort: 2 },
+  { id: 21, p_id: 18, name: "页脚配置", url: "/footer", type: 0, icon: "file-o", permissions: "site:setting", sort: 4 },
 ];
 
 // ========== 角色种子（id 显式 1~18，对齐前端 rolePermissions 的 key）==========
@@ -72,46 +69,46 @@ const ROLES = [
 ];
 
 // ========== 权限种子（树形，支撑多子系统）==========
-// id 连续 1~29，按模块排序：博客系统 1~15、用户管理 16~20、访问控制 21~24、系统管理 25~29 预留 CMS 等新系统
+// id 连续 1~29，按模块排序：用户管理 1~5、访问控制 6~9、系统管理 10~14、博客管理系统 15~29 预留 CMS 等新系统
 const PERMISSIONS = [
-  // ---------- 博客管理系统 ----------
-  { id: 1, name: "博客管理系统", code: null, module: "blog", isCategory: true, p_id: null },
-  { id: 2, name: "分类管理", code: null, module: "category", isCategory: true, p_id: 1 },
-  { id: 3, name: "查看分类", code: "category:read", module: "category", p_id: 2 },
-  { id: 4, name: "创建分类", code: "category:create", module: "category", p_id: 2 },
-  { id: 5, name: "编辑分类", code: "category:update", module: "category", p_id: 2 },
-  { id: 6, name: "删除分类", code: "category:delete", module: "category", p_id: 2 },
-
-  { id: 7, name: "站点设置", code: "site:setting", module: "blog", p_id: 1 },
-
-  { id: 8, name: "内容管理", code: null, module: "content", isCategory: true, p_id: 1 },
-  { id: 9, name: "内容总览", code: "content:read-all", module: "content", p_id: 8 },
-  { id: 10, name: "查看内容", code: "content:read", module: "content", p_id: 8 },
-  { id: 11, name: "创建内容", code: "content:create", module: "content", p_id: 8 },
-  { id: 12, name: "编辑内容", code: "content:update", module: "content", p_id: 8 },
-  { id: 13, name: "发布内容", code: "content:publish", module: "content", p_id: 8 },
-  { id: 14, name: "删除内容", code: "content:delete", module: "content", p_id: 8 },
-  { id: 15, name: "审核内容", code: "content:review", module: "content", p_id: 8 },
-
   // ---------- 用户管理 ----------
-  { id: 16, name: "用户管理", code: null, module: "user", isCategory: true, p_id: null },
-  { id: 17, name: "查看用户", code: "user:read", module: "user", p_id: 16 },
-  { id: 18, name: "创建用户", code: "user:create", module: "user", p_id: 16 },
-  { id: 19, name: "编辑用户", code: "user:update", module: "user", p_id: 16 },
-  { id: 20, name: "删除用户", code: "user:delete", module: "user", p_id: 16 },
+  { id: 1, name: "用户管理", code: null, module: "user", isCategory: true, p_id: null },
+  { id: 2, name: "查看用户", code: "user:read", module: "user", p_id: 1 },
+  { id: 3, name: "创建用户", code: "user:create", module: "user", p_id: 1 },
+  { id: 4, name: "编辑用户", code: "user:update", module: "user", p_id: 1 },
+  { id: 5, name: "删除用户", code: "user:delete", module: "user", p_id: 1 },
 
   // ---------- 访问控制 ----------
-  { id: 21, name: "访问控制", code: null, module: "access", isCategory: true, p_id: null },
-  { id: 22, name: "权限分配", code: "access:assign", module: "access", p_id: 21 },
-  { id: 23, name: "角色管理", code: "access:role-manage", module: "access", p_id: 21 },
-  { id: 24, name: "权限配置", code: "access:permission-config", module: "access", p_id: 21 },
+  { id: 6, name: "访问控制", code: null, module: "access", isCategory: true, p_id: null },
+  { id: 7, name: "权限分配", code: "access:assign", module: "access", p_id: 6 },
+  { id: 8, name: "角色管理", code: "access:role-manage", module: "access", p_id: 6 },
+  { id: 9, name: "权限配置", code: "access:permission-config", module: "access", p_id: 6 },
 
   // ---------- 系统管理 ----------
-  { id: 25, name: "系统管理", code: null, module: "system", isCategory: true, p_id: null },
-  { id: 26, name: "系统设置", code: "system:settings", module: "system", p_id: 25 },
-  { id: 27, name: "查看日志", code: "system:logs", module: "system", p_id: 25 },
-  { id: 28, name: "系统监控", code: "system:monitor", module: "system", p_id: 25 },
-  { id: 29, name: "数据备份", code: "system:db-backup", module: "system", p_id: 25 },
+  { id: 10, name: "系统管理", code: null, module: "system", isCategory: true, p_id: null },
+  { id: 11, name: "系统设置", code: "system:settings", module: "system", p_id: 10 },
+  { id: 12, name: "查看日志", code: "system:logs", module: "system", p_id: 10 },
+  { id: 13, name: "系统监控", code: "system:monitor", module: "system", p_id: 10 },
+  { id: 14, name: "数据备份", code: "system:db-backup", module: "system", p_id: 10 },
+
+  // ---------- 博客管理系统 ----------
+  { id: 15, name: "博客管理系统", code: null, module: "blog", isCategory: true, p_id: null },
+  { id: 16, name: "分类管理", code: null, module: "category", isCategory: true, p_id: 15 },
+  { id: 17, name: "查看分类", code: "category:read", module: "category", p_id: 16 },
+  { id: 18, name: "创建分类", code: "category:create", module: "category", p_id: 16 },
+  { id: 19, name: "编辑分类", code: "category:update", module: "category", p_id: 16 },
+  { id: 20, name: "删除分类", code: "category:delete", module: "category", p_id: 16 },
+
+  { id: 21, name: "内容管理", code: null, module: "content", isCategory: true, p_id: 15 },
+  { id: 22, name: "内容总览", code: "content:read-all", module: "content", p_id: 21 },
+  { id: 23, name: "查看内容", code: "content:read", module: "content", p_id: 21 },
+  { id: 24, name: "创建内容", code: "content:create", module: "content", p_id: 21 },
+  { id: 25, name: "编辑内容", code: "content:update", module: "content", p_id: 21 },
+  { id: 26, name: "发布内容", code: "content:publish", module: "content", p_id: 21 },
+  { id: 27, name: "删除内容", code: "content:delete", module: "content", p_id: 21 },
+  { id: 28, name: "审核内容", code: "content:review", module: "content", p_id: 21 },
+
+  { id: 29, name: "站点设置", code: "site:setting", module: "site", p_id: 15 },
 
   // ---------- CMS 管理（预留，后续扩展）----------
   // { id: 30, name: "CMS管理", code: null, module: "cms", isCategory: true, p_id: null },
