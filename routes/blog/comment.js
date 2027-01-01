@@ -54,11 +54,11 @@ router.delete(
 );
 
 /**
- * 更新评论状态（需 content:review）
+ * 更新评论状态（需 content:update）
  */
 router.put(
   "/comment/update",
-  auth.hasPermission("content:review"),
+  auth.hasPermission("content:update"),
   validate(CommentUpdateValidator),
   async (req, res) => {
     res.success(await CommentService.update(req));

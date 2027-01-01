@@ -5,6 +5,15 @@ const { User } = require("@models/user");
 const { CommentLike } = require("@models/blog/commentLike");
 const { isArray, unique } = require("@lib/utils");
 
+// 空分页结构（无权限或无数据时直接返回）
+const EMPTY_PAGE_META = {
+  current_page: 1,
+  per_page: 10,
+  count: 0,
+  total: 0,
+  total_pages: 0,
+};
+
 class CommentDao {
   static async create(data) {
     return await Comment.create(data);
@@ -65,7 +74,7 @@ class CommentDao {
 
     const finner = {};
     if (id) finner.id = id;
-    if (article_id) finner.article_id = article_id;
+    if (article_id) finner.article_id = Array.isArray(article_id) ? { [Op.in]: article_id } : article_id;
     if (user_id) finner.user_id = user_id;
     if (status) finner.status = status;
     if (content) finner.content = { [Op.like]: `%${content}%` };
@@ -327,10 +336,36 @@ class CommentService {
     return await CommentDao.findById(body.id);
   }
 
-  // 评论列表
-  // 后台评论列表：需要 content:read，允许按任意 status 过滤
+  // 后台评论列表：非全视角色只能看自己文章下的评论
   static async list(req) {
-    return await CommentDao.list(req.v.get("query"));
+    const query = { ...req.v.get("query") };
+    const permissions = req.auth?.permissions || new Set();
+
+    if (!permissions.has("content:read-all")) {
+      // 没有全览权限，只能看自己文章下的评论
+      const myArticles = await Article.findAll({
+        where: { user_id: req.auth.uid },
+        attributes: ["id"],
+        raw: true,
+      });
+      const articleIds = myArticles.map((a) => a.id);
+
+      if (query.article_id) {
+        // 用户指定文章：不是自己的 → 直接返回空
+        if (!articleIds.includes(Number(query.article_id))) {
+          return { list: [], meta: EMPTY_PAGE_META };
+        }
+        // 是自己的：保留 query.article_id（单值），DAO 精确匹配
+      } else {
+        // 没指定文章：限定自己文章下的评论；用户没文章 → 直接返回空
+        if (!articleIds.length) {
+          return { list: [], meta: EMPTY_PAGE_META };
+        }
+        query.article_id = articleIds;  // 数组，DAO 走 IN
+      }
+    }
+
+    return await CommentDao.list(query);
   }
 
   // 公开评论列表：匿名/其他用户只能看 approved；登录用户可看自己的 pending
@@ -342,12 +377,25 @@ class CommentService {
     return await CommentDao.list(query);
   }
 
-  // 后台评论详情
+  // 通用详情（不做权限隔离，供通用场景使用）
   static async detail(req) {
     const id = req.v.get("path.id") || req.v.get("query.id");
     const comment = await CommentDao.findById(id);
     if (!comment) {
       throw new global.errs.NotFound("没有找到相关评论");
+    }
+    return comment;
+  }
+
+  // 后台详情：非全视角色只能看自己文章下的评论
+  static async adminDetail(req) {
+    const comment = await this.detail(req);
+    const permissions = req.auth?.permissions || new Set();
+    if (!permissions.has("content:read-all")) {
+      const article = await Article.findByPk(comment.article_id);
+      if (!article || Number(article.user_id) !== Number(req.auth.uid)) {
+        throw new global.errs.NotFound("没有找到相关评论");
+      }
     }
     return comment;
   }
